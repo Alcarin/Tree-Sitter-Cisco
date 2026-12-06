@@ -1,0 +1,130 @@
+==============================
+Routing: BGP, OSPF, Static Routes, and Route-Maps
+==============================
+router bgp 65001
+ neighbor 10.0.0.2 remote-as 65002
+ address-family ipv4 unicast
+  network 192.168.1.0 mask 255.255.255.0
+  redistribute connected
+  neighbor 10.0.0.2 activate
+ exit-address-family
+!
+router ospf 1
+ network 192.168.1.0 0.0.0.255 area 0
+!
+ip route 0.0.0.0 0.0.0.0 10.0.0.1 10
+ip route vrf MGMT 10.10.0.0 255.255.0.0 172.16.0.1
+ipv6 route ::/0 Dialer1 20
+!
+route-map EXPORT permit 10
+ match ip address prefix-list ALLOWED
+ set local-preference 200
+!
+
+---
+
+(config_file
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (neighbor_statement
+        peer: (ipv4_address)
+        remote_as: (number))
+      (address_family_block
+        family: (word)
+        option: (word)
+        body: (router_body
+          (network_statement
+            prefix: (ipv4_address)
+            mask: (ipv4_address))
+          (redistribute_statement
+            protocol: (word))
+          (neighbor_statement
+            peer: (ipv4_address)
+            option: (word))))
+      (command_statement
+        name: (word))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (network_statement
+        prefix: (ipv4_address)
+        wildcard: (ipv4_address)
+        area: (number))))
+  (comment)
+  (static_route_statement
+    destination: (ipv4_address)
+    option: (ipv4_address)
+    option: (ipv4_address)
+    option: (number))
+  (static_route_statement
+    vrf: (word)
+    destination: (ipv4_address)
+    option: (ipv4_address)
+    option: (ipv4_address))
+  (static_route_statement
+    destination: (ipv6_prefix)
+    option: (interface_name)
+    option: (number))
+  (comment)
+  (route_map_block
+    name: (word)
+    sequence: (number)
+    body: (route_map_body
+      (match_statement
+        argument: (word)
+        argument: (word)
+        argument: (word)
+        argument: (word))
+      (set_statement
+        argument: (word)
+        argument: (number))))
+  (comment))
+
+==============================
+Routing: Named EIGRP 3-Level Nesting With Indented Comments
+==============================
+router eigrp CORE
+ !
+ address-family ipv4 unicast autonomous-system 1
+  !
+  af-interface GigabitEthernet0/1
+   no passive-interface
+  exit-af-interface
+  network 10.0.0.0 0.0.0.255
+ exit-address-family
+!
+
+---
+
+(config_file
+  (router_block
+    protocol: (word)
+    instance: (word)
+    body: (router_body
+      (comment)
+      (address_family_block
+        family: (word)
+        option: (word)
+        option: (word)
+        option: (number)
+        body: (router_body
+          (comment)
+          (command_statement
+            name: (word)
+            argument: (interface_name)
+            body: (block
+              (command_statement
+                modifier: (modifier)
+                name: (word))))
+          (command_statement
+            name: (word))
+          (network_statement
+            prefix: (ipv4_address)
+            wildcard: (ipv4_address))))
+      (command_statement
+        name: (word))))
+  (comment))

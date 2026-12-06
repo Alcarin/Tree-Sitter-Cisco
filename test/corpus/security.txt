@@ -1,0 +1,98 @@
+==============================
+Security: Named IPv4/IPv6 ACLs, Numbered ACLs, and Object-Groups
+==============================
+ip access-list extended WEB_IN
+ remark Allow HTTPS traffic
+ 10 permit tcp any host 10.0.0.10 eq 443
+ 20 deny ip any any log
+!
+ip access-list standard NAT_LIST
+ permit 192.168.1.0 0.0.0.255
+!
+ip access-list logging interval 1
+!
+ipv6 access-list VTY_V6
+ sequence 10 permit ipv6 2001:db8::/32 any
+ deny ipv6 any any log
+!
+access-list 1 remark # Management VTY #
+access-list 1 permit 10.0.0.0 0.0.0.255 log
+!
+object-group network SERVERS
+ network-object host 10.0.0.10
+ network-object 10.0.1.0 255.255.255.0
+!
+
+---
+
+(config_file
+  (access_list_block
+    name: (word)
+    body: (access_list_body
+      (acl_remark
+        text: (free_text))
+      (acl_entry
+        sequence: (number)
+        argument: (word)
+        argument: (word)
+        argument: (word)
+        argument: (ipv4_address)
+        argument: (word)
+        argument: (number))
+      (acl_entry
+        sequence: (number)
+        argument: (word)
+        argument: (word)
+        argument: (word)
+        argument: (word))))
+  (comment)
+  (access_list_block
+    name: (word)
+    body: (access_list_body
+      (acl_entry
+        argument: (ipv4_address)
+        argument: (ipv4_address))))
+  (comment)
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    argument: (word)
+    argument: (number))
+  (comment)
+  (access_list_block
+    name: (word)
+    body: (access_list_body
+      (acl_entry
+        sequence: (number)
+        argument: (word)
+        argument: (ipv6_prefix)
+        argument: (word))
+      (acl_entry
+        argument: (word)
+        argument: (word)
+        argument: (word)
+        argument: (word))))
+  (comment)
+  (numbered_acl_statement
+    name: (number)
+    text: (free_text))
+  (numbered_acl_statement
+    name: (number)
+    argument: (ipv4_address)
+    argument: (ipv4_address)
+    argument: (word))
+  (comment)
+  (object_group_block
+    type: (word)
+    name: (word)
+    body: (block
+      (command_statement
+        name: (word)
+        argument: (word)
+        argument: (ipv4_address))
+      (command_statement
+        name: (word)
+        argument: (ipv4_address)
+        argument: (ipv4_address))))
+  (comment))

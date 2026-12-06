@@ -1,0 +1,82 @@
+==============================
+Primitives: Network Addresses and Interface Names
+==============================
+ip host r1 192.168.1.1 10.0.0.0/8
+ipv6 host r1 2001:db8::1 2001:db8:acad::/64 ::FFFF:0.0.0.0/96 fe80::1%Gi0/1
+mac-address-table static aaaa.bbbb.cccc 00:11:22:33:44:55 00-11-22-33-44-55
+ip source-interface GigabitEthernet0/1 Gi0/1.100 Loopback0 ATM0/0/0.38 Embedded-Service-Engine0/0
+
+---
+
+(config_file
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    argument: (ipv4_address)
+    argument: (ipv4_prefix))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    argument: (ipv6_address)
+    argument: (ipv6_prefix)
+    argument: (ipv6_prefix)
+    argument: (ipv6_address))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (mac_address)
+    argument: (mac_address)
+    argument: (mac_address))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (interface_name)
+    argument: (interface_name)
+    argument: (interface_name)
+    argument: (interface_name)
+    argument: (interface_name)))
+
+==============================
+Primitives: Words, Numbers, Strings, and No False Interface Matches
+==============================
+service password-encryption
+logging buffered 16384
+ip port-map user-example port udp 1194 description 'example'
+snmp-server location "Main DC Rack 4"
+ntp server 3.uk.pool.ntp.org minpoll 10
+login local
+
+---
+
+(config_file
+  (command_statement
+    name: (word)
+    argument: (word))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (number))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    argument: (word)
+    argument: (word)
+    argument: (number)
+    argument: (word)
+    argument: (quoted_string))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (quoted_string))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    argument: (word)
+    argument: (number))
+  (command_statement
+    name: (word)
+    argument: (word)))

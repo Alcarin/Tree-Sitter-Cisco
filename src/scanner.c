@@ -1,58 +1,78 @@
-#define _CRT_SECURE_NO_WARNINGS
-
 #include "tree_sitter/parser.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-#include "scanner/types.h"
-#include "scanner/helpers.h"
-#include "scanner/prompt.h"
-#include "scanner/network.h"
-#include "scanner/noise.h"
-#include "scanner/banner.h"
-#include "scanner/indent.h"
-#include "scanner/output.h"
+#define MAX_INDENT_LEVELS 64
 
-/* --- Symbol Name Mapping --- */
-#ifndef TREE_SITTER_EXTERNAL_SCANNER_PREFIX
-#define TREE_SITTER_EXTERNAL_SCANNER_PREFIX tree_sitter_cisco_
-#endif
+enum TokenType {
+  INDENT,
+  DEDENT,
+  NEWLINE,
+  BANNER_DELIMITER,
+  BANNER_BODY,
+  ERROR_SENTINEL,
+};
 
-#define CONCAT(a, b) CONCAT_(a, b)
-#define CONCAT_(a, b) a ## b
-#define EXTERNAL_SCANNER_FN(name) CONCAT(TREE_SITTER_EXTERNAL_SCANNER_PREFIX, external_scanner_ ## name)
+typedef struct {
+  uint16_t indent_stack[MAX_INDENT_LEVELS];
+  uint8_t indent_count;
+  uint8_t pending_dedents;
+  bool in_banner;
+  bool banner_is_caret_c;
+  bool eof_newline_emitted;
+  int32_t banner_delimiter;
+} Scanner;
 
-/* --- Lifecycle --- */
+static inline void advance(TSLexer *lexer) {
+  lexer->advance(lexer, false);
+}
 
-void *EXTERNAL_SCANNER_FN(create)(void) {
-  Scanner *s = (Scanner *)calloc(1, sizeof(Scanner));
+static inline void skip(TSLexer *lexer) {
+  lexer->advance(lexer, true);
+}
+
+static inline bool is_eol(int32_t c) {
+  return c == '\n' || c == '\r' || c == 0;
+}
+
+static void reset_scanner(Scanner *s) {
   s->indent_stack[0] = 0;
   s->indent_count = 1;
   s->pending_dedents = 0;
   s->in_banner = false;
-  s->banner_delimiter = -1;
+  s->banner_is_caret_c = false;
+  s->eof_newline_emitted = false;
+  s->banner_delimiter = 0;
+}
+
+void *tree_sitter_cisco_external_scanner_create(void) {
+  Scanner *s = (Scanner *)calloc(1, sizeof(Scanner));
+  if (s != NULL) {
+    reset_scanner(s);
+  }
   return s;
 }
 
-void EXTERNAL_SCANNER_FN(destroy)(void *payload) {
+void tree_sitter_cisco_external_scanner_destroy(void *payload) {
   free(payload);
 }
 
-unsigned EXTERNAL_SCANNER_FN(serialize)(void *payload,
+unsigned tree_sitter_cisco_external_scanner_serialize(void *payload,
                                                       char *buffer) {
   Scanner *s = (Scanner *)payload;
   unsigned pos = 0;
 
   buffer[pos++] = (char)s->indent_count;
   buffer[pos++] = (char)s->pending_dedents;
-  buffer[pos++] = (char)(s->in_banner ? 1 : 0);
-  buffer[pos++] = (char)(s->in_output ? 1 : 0);
 
-  /* banner_delimiter as 4 bytes little-endian */
-  int32_t bd = s->banner_delimiter;
+  uint8_t flags = 0;
+  if (s->in_banner) flags |= 0x01;
+  if (s->banner_is_caret_c) flags |= 0x02;
+  if (s->eof_newline_emitted) flags |= 0x04;
+  buffer[pos++] = (char)flags;
+
+  uint32_t bd = (uint32_t)s->banner_delimiter;
   buffer[pos++] = (char)(bd & 0xFF);
   buffer[pos++] = (char)((bd >> 8) & 0xFF);
   buffer[pos++] = (char)((bd >> 16) & 0xFF);
@@ -64,210 +84,275 @@ unsigned EXTERNAL_SCANNER_FN(serialize)(void *payload,
     buffer[pos++] = (char)(s->indent_stack[i] & 0xFF);
     buffer[pos++] = (char)((s->indent_stack[i] >> 8) & 0xFF);
   }
+
   return pos;
 }
 
-void EXTERNAL_SCANNER_FN(deserialize)(void *payload,
+void tree_sitter_cisco_external_scanner_deserialize(void *payload,
                                                     const char *buffer,
                                                     unsigned length) {
   Scanner *s = (Scanner *)payload;
-  /* safe reset */
-  s->indent_stack[0] = 0;
-  s->indent_count = 1;
-  s->pending_dedents = 0;
-  s->in_banner = false;
-  s->in_output = false;
-  s->banner_delimiter = -1;
+  reset_scanner(s);
 
-  if (length < 8)
+  if (length < 7) {
     return;
+  }
 
   unsigned pos = 0;
-  s->indent_count = (uint8_t)(unsigned char)buffer[pos++];
+  uint8_t indent_count = (uint8_t)(unsigned char)buffer[pos++];
   s->pending_dedents = (uint8_t)(unsigned char)buffer[pos++];
-  s->in_banner = (buffer[pos++] != 0);
-  s->in_output = (buffer[pos++] != 0);
 
-  int32_t bd = 0;
-  bd |= (int32_t)(unsigned char)buffer[pos++];
-  bd |= (int32_t)(unsigned char)buffer[pos++] << 8;
-  bd |= (int32_t)(unsigned char)buffer[pos++] << 16;
-  bd |= (int32_t)(unsigned char)buffer[pos++] << 24;
-  s->banner_delimiter = bd;
+  uint8_t flags = (uint8_t)(unsigned char)buffer[pos++];
+  s->in_banner = (flags & 0x01) != 0;
+  s->banner_is_caret_c = (flags & 0x02) != 0;
+  s->eof_newline_emitted = (flags & 0x04) != 0;
 
-  if (s->indent_count == 0 || s->indent_count > MAX_INDENT_LEVELS) {
-    s->indent_count = 1;
+  uint32_t bd = 0;
+  bd |= (uint32_t)(unsigned char)buffer[pos++];
+  bd |= (uint32_t)(unsigned char)buffer[pos++] << 8;
+  bd |= (uint32_t)(unsigned char)buffer[pos++] << 16;
+  bd |= (uint32_t)(unsigned char)buffer[pos++] << 24;
+  s->banner_delimiter = (int32_t)bd;
+
+  if (indent_count == 0 || indent_count > MAX_INDENT_LEVELS) {
+    indent_count = 1;
   }
+  s->indent_count = indent_count;
+
   for (uint8_t i = 0; i < s->indent_count && pos + 1 < length; i++) {
-    uint16_t lo = (unsigned char)buffer[pos++];
-    uint16_t hi = (unsigned char)buffer[pos++];
-    s->indent_stack[i] = lo | (hi << 8);
+    uint16_t lo = (uint16_t)(unsigned char)buffer[pos++];
+    uint16_t hi = (uint16_t)(unsigned char)buffer[pos++];
+    s->indent_stack[i] = (uint16_t)(lo | (hi << 8));
   }
 }
 
-/* --- Main Scan Function --- */
+static bool scan_banner(Scanner *s, TSLexer *lexer, const bool *valid_symbols) {
+  if (!s->in_banner) {
+    if (!valid_symbols[BANNER_DELIMITER]) {
+      return false;
+    }
 
-bool EXTERNAL_SCANNER_FN(scan)(void *payload, TSLexer *lexer,
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+      skip(lexer);
+    }
+
+    if (lexer->eof(lexer) || is_eol(lexer->lookahead)) {
+      return false;
+    }
+
+    int32_t delim = lexer->lookahead;
+    advance(lexer);
+
+    if (delim == '^' && (lexer->lookahead == 'C' || lexer->lookahead == 'c')) {
+      advance(lexer);
+      s->banner_is_caret_c = true;
+      s->banner_delimiter = '^';
+    } else {
+      s->banner_is_caret_c = false;
+      s->banner_delimiter = delim;
+    }
+
+    s->in_banner = true;
+    lexer->mark_end(lexer);
+    lexer->result_symbol = BANNER_DELIMITER;
+    return true;
+  }
+
+  /* Inside banner: check closing delimiter first */
+  bool consumed_caret = false;
+  if (valid_symbols[BANNER_DELIMITER] && !lexer->eof(lexer)) {
+    if (s->banner_is_caret_c) {
+      if (lexer->lookahead == '^') {
+        advance(lexer);
+        if (lexer->lookahead == 'C' || lexer->lookahead == 'c') {
+          advance(lexer);
+          lexer->mark_end(lexer);
+          s->in_banner = false;
+          s->banner_is_caret_c = false;
+          s->banner_delimiter = 0;
+          lexer->result_symbol = BANNER_DELIMITER;
+          return true;
+        }
+        /* Standalone '^' at start of banner body: continue into BANNER_BODY */
+        consumed_caret = true;
+      }
+    } else if (lexer->lookahead == s->banner_delimiter) {
+      advance(lexer);
+      lexer->mark_end(lexer);
+      s->in_banner = false;
+      s->banner_delimiter = 0;
+      lexer->result_symbol = BANNER_DELIMITER;
+      return true;
+    }
+  }
+
+  if (valid_symbols[BANNER_BODY]) {
+    bool found_content = consumed_caret;
+    if (consumed_caret) {
+      lexer->mark_end(lexer);
+    }
+
+    while (!lexer->eof(lexer)) {
+      if (s->banner_is_caret_c) {
+        if (lexer->lookahead == '^') {
+          lexer->mark_end(lexer);
+          advance(lexer);
+          if (lexer->lookahead == 'C' || lexer->lookahead == 'c') {
+            break;
+          }
+          found_content = true;
+          lexer->mark_end(lexer);
+        } else {
+          advance(lexer);
+          found_content = true;
+          lexer->mark_end(lexer);
+        }
+      } else {
+        if (lexer->lookahead == s->banner_delimiter) {
+          break;
+        }
+        advance(lexer);
+        found_content = true;
+        lexer->mark_end(lexer);
+      }
+    }
+
+    if (found_content) {
+      lexer->result_symbol = BANNER_BODY;
+      return true;
+    }
+  }
+
+  return false;
+}
+
+bool tree_sitter_cisco_external_scanner_scan(void *payload, TSLexer *lexer,
                                              const bool *valid_symbols) {
   Scanner *s = (Scanner *)payload;
 
-  DEBUG_LOG("[SCANNER] Enter scan: col=%u, lookahead='%c' (%d)\n",
-            lexer->get_column(lexer),
-            (lexer->lookahead >= 32 && lexer->lookahead < 127)
-                ? lexer->lookahead
-                : '.',
-            lexer->lookahead);
+  /* 0. Error recovery guard: never emit stateful tokens during error recovery */
+  if (valid_symbols[ERROR_SENTINEL]) {
+    return false;
+  }
 
-  /* 1. Queued DEDENTs */
+  /* 1. Queued DEDENTs (zero-width) */
   if (s->pending_dedents > 0 && valid_symbols[DEDENT]) {
     s->pending_dedents--;
-    if (s->indent_count > 1)
-      s->indent_count--;
+    lexer->mark_end(lexer);
     lexer->result_symbol = DEDENT;
     return true;
   }
 
-  /* 2. IPv4 Family */
-  if (scan_ipv4_family(lexer, valid_symbols)) {
-    return true;
-  }
-
-  /* 3. NEWLINE */
-  if (valid_symbols[NEWLINE] &&
-      (lexer->lookahead == '\n' || lexer->lookahead == '\r')) {
-    if (lexer->lookahead == '\r')
-      advance_lexer(lexer);
-    if (lexer->lookahead == '\n')
-      advance_lexer(lexer);
-    lexer->mark_end(lexer);
-    lexer->result_symbol = NEWLINE;
-    DEBUG_LOG("[SCANNER] Emitting NEWLINE\n");
-    return true;
-  }
-
-  /* 4. CONSOLE_NOISE & PROMPT (Non-BOL context) */
-  if (valid_symbols[CONSOLE_NOISE]) {
-    if (scan_console_noise(lexer)) {
-      lexer->result_symbol = CONSOLE_NOISE;
+  /* 2. Banner state (must run before NEWLINE and INDENT/DEDENT) */
+  if (s->in_banner || valid_symbols[BANNER_DELIMITER]) {
+    if (scan_banner(s, lexer, valid_symbols)) {
       return true;
     }
-    if (lexer->get_column(lexer) > 0)
-      return false;
   }
 
-  if (valid_symbols[PROMPT_EXEC] || valid_symbols[PROMPT_CONFIG]) {
-    if (scan_prompt(lexer, valid_symbols)) {
+  /* 3. Explicit NEWLINE (skip trailing spaces/tabs mid-line) */
+  if (valid_symbols[NEWLINE]) {
+    if (lexer->get_column(lexer) > 0) {
+      while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        skip(lexer);
+      }
+    }
+    if (lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+      if (lexer->lookahead == '\r') {
+        advance(lexer);
+      }
+      if (lexer->lookahead == '\n') {
+        advance(lexer);
+      }
       lexer->mark_end(lexer);
+      lexer->result_symbol = NEWLINE;
       return true;
     }
-    if (lexer->get_column(lexer) > 0)
-      return false;
-  }
-
-  /* 5. BANNER */
-  if (scan_banner(s, lexer, valid_symbols)) {
-    return true;
-  }
-
-  /* 6. BOL (Beginning Of Line) Logic */
-  if (lexer->get_column(lexer) == 0) {
-    /* Skip output sentinels for empty lines UNLESS already in an output block */
-    if (is_eol(lexer->lookahead) && !s->in_output) {
-      // Allow Indentation handling to proceed for blank lines
-    } else {
-      if (scan_semaforo(s, lexer, valid_symbols)) {
-        return true;
-      }
-    }
-
-    /* Indentation handling */
-    if (scan_indentation(s, lexer, valid_symbols)) {
+    if (lexer->eof(lexer) && lexer->get_column(lexer) > 0 &&
+        !s->eof_newline_emitted) {
+      s->eof_newline_emitted = true;
+      lexer->mark_end(lexer);
+      lexer->result_symbol = NEWLINE;
       return true;
     }
-
-    /* The BULLDOZER */
-    if (scan_bulldozer(lexer, valid_symbols)) {
-      return true;
-    }
-
-    /* Explicit Prompt handling (Semaforo fallback) */
-    if (valid_symbols[PROMPT_EXEC] || valid_symbols[PROMPT_CONFIG]) {
-      if (scan_prompt(lexer, valid_symbols)) {
-        lexer->mark_end(lexer);
-        DEBUG_LOG("[SCANNER] Emitting PROMPT through fallback\n");
-        return true;
-      }
-    }
-
-    return false;
   }
 
-  /* 7. EOF with pending indents */
+  /* 4. EOF handling: flush pending DEDENTs */
   if (lexer->eof(lexer)) {
     if (valid_symbols[DEDENT] && s->indent_count > 1) {
       s->indent_count--;
+      lexer->mark_end(lexer);
       lexer->result_symbol = DEDENT;
       return true;
     }
     return false;
   }
 
-  /* 8. ERROR_MARKER */
-  if (valid_symbols[ERROR_MARKER] && lexer->lookahead == '%') {
-    while (!is_eol(lexer->lookahead) && !lexer->eof(lexer)) {
-      advance_lexer(lexer);
-    }
+  /* 5. Indentation at Beginning Of Line (BOL) */
+  if (lexer->get_column(lexer) == 0 &&
+      (valid_symbols[INDENT] || valid_symbols[DEDENT] ||
+       valid_symbols[NEWLINE])) {
     lexer->mark_end(lexer);
-    lexer->result_symbol = ERROR_MARKER;
-    return true;
-  }
 
-  /* 9. SYSLOG_MSG */
-  if (valid_symbols[SYSLOG_MSG] && lexer->lookahead == '*') {
-    lexer->mark_end(lexer);
-    advance_lexer(lexer);
-    bool found_percent = false;
-    for (int i = 0; i < 256 && !is_eol(lexer->lookahead) && !lexer->eof(lexer);
-         i++) {
-      if (lexer->lookahead == '%')
-        found_percent = true;
-      advance_lexer(lexer);
+    uint16_t col = 0;
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+      if (lexer->lookahead == '\t') {
+        col = (uint16_t)((col / 8 + 1) * 8);
+      } else {
+        col++;
+      }
+      advance(lexer);
     }
-    if (found_percent) {
-      lexer->mark_end(lexer);
-      lexer->result_symbol = SYSLOG_MSG;
+
+    /* Blank lines: consume newline without affecting indentation */
+    if (lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+      if (valid_symbols[NEWLINE]) {
+        if (lexer->lookahead == '\r') {
+          advance(lexer);
+        }
+        if (lexer->lookahead == '\n') {
+          advance(lexer);
+        }
+        lexer->mark_end(lexer);
+        lexer->result_symbol = NEWLINE;
+        return true;
+      }
+      return false;
+    }
+
+    if (lexer->eof(lexer)) {
+      if (valid_symbols[DEDENT] && s->indent_count > 1) {
+        s->indent_count--;
+        lexer->result_symbol = DEDENT;
+        return true;
+      }
+      return false;
+    }
+
+    uint16_t top = s->indent_stack[s->indent_count - 1];
+
+    if (col > top && valid_symbols[INDENT]) {
+      if (s->indent_count < MAX_INDENT_LEVELS) {
+        s->indent_stack[s->indent_count++] = col;
+      }
+      lexer->result_symbol = INDENT;
       return true;
     }
-  }
 
-  /* 10. DASHED_LINE */
-  if (valid_symbols[DASHED_LINE] &&
-      (lexer->lookahead == '-' || lexer->lookahead == '=')) {
-    int32_t dash_char = lexer->lookahead;
-    int count = 0;
-    lexer->mark_end(lexer);
-    while (lexer->lookahead == dash_char) {
-      advance_lexer(lexer);
-      count++;
-    }
-    if (count >= 4 && is_eol(lexer->lookahead)) {
-      lexer->mark_end(lexer);
-      lexer->result_symbol = DASHED_LINE;
-      return true;
-    }
-  }
-
-  /* 11. FIELD_SEPARATOR */
-  if (valid_symbols[FIELD_SEPARATOR] && lexer->lookahead == ' ') {
-    int count = 0;
-    while (lexer->lookahead == ' ') {
-      advance_lexer(lexer);
-      count++;
-    }
-    if (count >= 2 && !is_eol(lexer->lookahead)) {
-      lexer->mark_end(lexer);
-      lexer->result_symbol = FIELD_SEPARATOR;
-      return true;
+    if (col < top && valid_symbols[DEDENT]) {
+      uint8_t pops = 0;
+      while (s->indent_count > 1 &&
+             s->indent_stack[s->indent_count - 1] > col) {
+        s->indent_count--;
+        pops++;
+      }
+      if (pops > 0) {
+        if (pops > 1) {
+          s->pending_dedents = (uint8_t)(pops - 1);
+        }
+        lexer->result_symbol = DEDENT;
+        return true;
+      }
     }
   }
 

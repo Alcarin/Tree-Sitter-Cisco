@@ -1,0 +1,68 @@
+==============================
+System: Version, Hostname, Username, VRF, and Lines
+==============================
+version 15.7
+hostname Core-R1
+username admin privilege 15 secret 9 HASH123
+vrf definition MGMT
+ description Management VRF
+ rd 65000:1
+!
+line con 0
+ exec-timeout 0 0
+ logging synchronous
+line 2
+ no exec
+line vty 0 4
+ transport input ssh telnet
+!
+
+---
+
+(config_file
+  (version_statement
+    version: (word))
+  (hostname_statement
+    name: (word))
+  (username_statement
+    name: (word)
+    option: (word)
+    option: (number)
+    option: (word)
+    option: (number)
+    option: (word))
+  (vrf_block
+    name: (word)
+    body: (block
+      (description_statement
+        text: (free_text))
+      (command_statement
+        name: (word)
+        argument: (word))))
+  (comment)
+  (line_block
+    type: (word)
+    start: (number)
+    body: (line_body
+      (line_exec_timeout_statement
+        minutes: (number)
+        seconds: (number))
+      (command_statement
+        name: (word)
+        argument: (word))))
+  (line_block
+    start: (number)
+    body: (line_body
+      (command_statement
+        modifier: (modifier)
+        name: (word))))
+  (line_block
+    type: (word)
+    start: (number)
+    end: (number)
+    body: (line_body
+      (line_transport_statement
+        direction: (word)
+        protocol: (word)
+        protocol: (word))))
+  (comment))

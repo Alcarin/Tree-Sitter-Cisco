@@ -1,13 +1,19 @@
-# Tree-sitter build artifacts
+# Build & generated artifacts
 /build/
-/binding.gyp
-/Makefile
-/package-lock.json
+/target/
+*.dll
+*.so
+*.dylib
+*.wasm
+log.html
 
 # Node modules
 /node_modules/
 
-# Local research and external sources
+# Local research, debug and external sources
 /.src/
 /.gemini/
 /references/
+/scratch/
+__pycache__/
+*.pyc

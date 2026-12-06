@@ -3,9 +3,9 @@ from setuptools import Extension, find_packages, setup
 
 setup(
     name="tree-sitter-cisco",
-    version="0.1.0",
+    version="0.2.0",
     author="Francesco Rubeo",
-    description="Cisco configuration parser for tree-sitter",
+    description="Cisco configuration parser for tree-sitter (IOS, IOS-XE, IOS-XR, NX-OS, ASA)",
     packages=find_packages("bindings/python"),
     package_dir={"": "bindings/python"},
     package_data={

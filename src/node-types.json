@@ -1,24 +1,143 @@
 [
   {
-    "type": "command",
+    "type": "access_list_block",
     "named": true,
     "fields": {
-      "text": {
+      "body": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "generic_output_line",
+            "type": "access_list_body",
             "named": true
           }
         ]
       },
-      "trigger": {
+      "family": {
         "multiple": false,
         "required": true,
         "types": [
           {
+            "type": "ip",
+            "named": false
+          },
+          {
+            "type": "ipv6",
+            "named": false
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "extended",
+            "named": false
+          },
+          {
+            "type": "standard",
+            "named": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "access_list_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "acl_entry",
+          "named": true
+        },
+        {
+          "type": "acl_remark",
+          "named": true
+        },
+        {
+          "type": "command_statement",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "acl_entry",
+    "named": true,
+    "fields": {
+      "action": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "deny",
+            "named": false
+          },
+          {
+            "type": "permit",
+            "named": false
+          }
+        ]
+      },
+      "argument": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
             "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
             "named": true
           },
           {
@@ -26,9 +145,422 @@
             "named": true
           },
           {
-            "type": "punctuation",
+            "type": "quoted_string",
             "named": true
           },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "sequence": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "acl_remark",
+    "named": true,
+    "fields": {
+      "sequence": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "text": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "free_text",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "address_family_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "router_body",
+            "named": true
+          }
+        ]
+      },
+      "family": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "bandwidth_statement",
+    "named": true,
+    "fields": {
+      "kbps": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "banner_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "banner_body",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "banner_delimiter",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "block",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "command_statement",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "description_statement",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "channel_group_statement",
+    "named": true,
+    "fields": {
+      "group": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "class_map_block",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "command_statement",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
           {
             "type": "word",
             "named": true
@@ -43,44 +575,109 @@
     "fields": {}
   },
   {
-    "type": "configuration_line",
+    "type": "config_file",
     "named": true,
+    "root": true,
     "fields": {},
     "children": {
-      "multiple": false,
-      "required": true,
+      "multiple": true,
+      "required": false,
       "types": [
         {
-          "type": "generic_output_line",
+          "type": "access_list_block",
+          "named": true
+        },
+        {
+          "type": "banner_block",
+          "named": true
+        },
+        {
+          "type": "class_map_block",
+          "named": true
+        },
+        {
+          "type": "command_statement",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "hostname_statement",
+          "named": true
+        },
+        {
+          "type": "interface_block",
+          "named": true
+        },
+        {
+          "type": "line_block",
+          "named": true
+        },
+        {
+          "type": "numbered_acl_statement",
+          "named": true
+        },
+        {
+          "type": "object_group_block",
+          "named": true
+        },
+        {
+          "type": "policy_map_block",
+          "named": true
+        },
+        {
+          "type": "route_map_block",
+          "named": true
+        },
+        {
+          "type": "router_block",
+          "named": true
+        },
+        {
+          "type": "static_route_statement",
+          "named": true
+        },
+        {
+          "type": "username_statement",
+          "named": true
+        },
+        {
+          "type": "version_statement",
+          "named": true
+        },
+        {
+          "type": "vlan_block",
+          "named": true
+        },
+        {
+          "type": "vrf_block",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "configure_terminal_command",
+    "type": "description_statement",
     "named": true,
     "fields": {
-      "execution": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "kw_configure",
-            "named": true
-          },
-          {
-            "type": "kw_terminal",
-            "named": true
-          }
-        ]
-      },
-      "output": {
+      "modifier": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "diagnostic_output",
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "text": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "free_text",
             "named": true
           }
         ]
@@ -88,7 +685,131 @@
     }
   },
   {
-    "type": "diagnostic_output",
+    "type": "duplex_statement",
+    "named": true,
+    "fields": {
+      "mode": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "hostname_statement",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "interface_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_body",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "interface_body",
     "named": true,
     "fields": {},
     "children": {
@@ -96,41 +817,393 @@
       "required": false,
       "types": [
         {
-          "type": "configuration_line",
+          "type": "bandwidth_statement",
           "named": true
         },
         {
-          "type": "generic_output_line",
+          "type": "channel_group_statement",
+          "named": true
+        },
+        {
+          "type": "command_statement",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "description_statement",
+          "named": true
+        },
+        {
+          "type": "duplex_statement",
+          "named": true
+        },
+        {
+          "type": "ip_access_group_statement",
+          "named": true
+        },
+        {
+          "type": "ip_address_statement",
+          "named": true
+        },
+        {
+          "type": "ipv6_address_statement",
+          "named": true
+        },
+        {
+          "type": "mtu_statement",
+          "named": true
+        },
+        {
+          "type": "shutdown_statement",
+          "named": true
+        },
+        {
+          "type": "speed_statement",
+          "named": true
+        },
+        {
+          "type": "standby_statement",
+          "named": true
+        },
+        {
+          "type": "switchport_statement",
+          "named": true
+        },
+        {
+          "type": "vrf_forwarding_statement",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "dir_command",
+    "type": "ip_access_group_statement",
     "named": true,
     "fields": {
-      "execution": {
+      "acl": {
         "multiple": false,
         "required": true,
         "types": [
           {
-            "type": "kw_dir",
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
             "named": true
           }
         ]
       },
-      "output": {
+      "direction": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "ip_address_statement",
+    "named": true,
+    "fields": {
+      "address": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          }
+        ]
+      },
+      "mask": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          }
+        ]
+      },
+      "mode": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "ipv6_address_statement",
+    "named": true,
+    "fields": {
+      "address": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          }
+        ]
+      },
+      "mode": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "line_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "line_body",
+            "named": true
+          }
+        ]
+      },
+      "end": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "start": {
         "multiple": false,
         "required": true,
         "types": [
           {
-            "type": "dir_output",
+            "type": "number",
             "named": true
           }
         ]
       },
-      "path": {
+      "type": {
         "multiple": false,
         "required": false,
         "types": [
@@ -143,22 +1216,43 @@
     }
   },
   {
-    "type": "dir_entry",
+    "type": "line_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "command_statement",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "description_statement",
+          "named": true
+        },
+        {
+          "type": "line_exec_timeout_statement",
+          "named": true
+        },
+        {
+          "type": "line_transport_statement",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "line_exec_timeout_statement",
     "named": true,
     "fields": {
-      "file_info": {
+      "minutes": {
         "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "text",
-            "named": true
-          }
-        ]
-      },
-      "id": {
-        "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "number",
@@ -166,189 +1260,501 @@
           }
         ]
       },
-      "permissions": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "seconds": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "line_transport_statement",
+    "named": true,
+    "fields": {
+      "direction": {
         "multiple": false,
         "required": true,
         "types": [
           {
             "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "protocol": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "match_statement",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "modifier",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "mtu_statement",
+    "named": true,
+    "fields": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
             "named": true
           }
         ]
       },
       "size": {
         "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "dir_header",
-    "named": true,
-    "fields": {
-      "filesystem": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "text",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "dir_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "dir_entry",
-          "named": true
-        },
-        {
-          "type": "dir_header",
-          "named": true
-        },
-        {
-          "type": "dir_summary",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "dir_summary",
-    "named": true,
-    "fields": {
-      "total_free": {
-        "multiple": false,
         "required": false,
         "types": [
           {
             "type": "number",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "neighbor_statement",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block",
             "named": true
           }
         ]
       },
-      "total_size": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "generic_exec_command",
-    "named": true,
-    "fields": {
-      "execution": {
+      "modifier": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "\n",
-            "named": false
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
           },
           {
-            "type": "\r\n",
-            "named": false
+            "type": "ipv4_address",
+            "named": true
           },
           {
-            "type": "command",
+            "type": "ipv4_prefix",
             "named": true
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": false,
-        "types": [
+          },
           {
-            "type": "diagnostic_output",
+            "type": "ipv6_address",
             "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "generic_show_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "generic_output_line",
+            "type": "ipv6_prefix",
             "named": true
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": false,
-        "types": [
+          },
           {
-            "type": "diagnostic_output",
+            "type": "mac_address",
             "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "generic_show_ip_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "generic_output_line",
+            "type": "number",
             "named": true
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": false,
-        "types": [
+          },
           {
-            "type": "diagnostic_output",
+            "type": "quoted_string",
             "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "interface_status_entry",
-    "named": true,
-    "fields": {
-      "duplex": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
             "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "peer": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "remote_as": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "network_statement",
+    "named": true,
+    "fields": {
+      "area": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "mask": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "prefix": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "wildcard": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "ipv4_address",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "numbered_acl_statement",
+    "named": true,
+    "fields": {
+      "action": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "deny",
+            "named": false
+          },
+          {
+            "type": "permit",
+            "named": false
+          }
+        ]
+      },
+      "argument": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "text": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "free_text",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "extended",
+            "named": false
+          },
+          {
+            "type": "standard",
+            "named": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "object_group_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
             "named": true
           }
         ]
@@ -363,30 +1769,42 @@
           }
         ]
       },
-      "port": {
-        "multiple": false,
-        "required": true,
+      "option": {
+        "multiple": true,
+        "required": false,
         "types": [
           {
             "type": "interface_name",
             "named": true
-          }
-        ]
-      },
-      "speed": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "word",
+            "type": "ipv4_address",
             "named": true
-          }
-        ]
-      },
-      "status": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
           {
             "type": "word",
             "named": true
@@ -398,16 +1816,6 @@
         "required": true,
         "types": [
           {
-            "type": "generic_output_line",
-            "named": true
-          }
-        ]
-      },
-      "vlan": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
             "type": "word",
             "named": true
           }
@@ -416,34 +1824,25 @@
     }
   },
   {
-    "type": "interface_status_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "interface_status_entry",
-          "named": true
-        },
-        {
-          "type": "interface_status_header",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "inventory_name_line",
+    "type": "policy_class_block",
     "named": true,
     "fields": {
-      "descr": {
+      "body": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
-            "type": "text",
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
             "named": true
           }
         ]
@@ -453,61 +1852,6 @@
         "required": true,
         "types": [
           {
-            "type": "text",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "inventory_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "inventory_name_line",
-          "named": true
-        },
-        {
-          "type": "inventory_pid_line",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "inventory_pid_line",
-    "named": true,
-    "fields": {
-      "pid": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "word",
-            "named": true
-          }
-        ]
-      },
-      "sn": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "word",
-            "named": true
-          }
-        ]
-      },
-      "vid": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
             "type": "word",
             "named": true
           }
@@ -516,116 +1860,160 @@
     }
   },
   {
-    "type": "ios_config_segment",
+    "type": "policy_map_block",
     "named": true,
     "fields": {
-      "execution": {
+      "body": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "\n",
-            "named": false
-          },
-          {
-            "type": "\r\n",
-            "named": false
-          },
-          {
-            "type": "command",
+            "type": "policy_map_body",
             "named": true
           }
         ]
       },
-      "output": {
+      "modifier": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "output_content",
+            "type": "modifier",
             "named": true
           }
         ]
-      }
-    }
-  },
-  {
-    "type": "ios_exec_segment",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "configure_terminal_command",
-          "named": true
-        },
-        {
-          "type": "dir_command",
-          "named": true
-        },
-        {
-          "type": "generic_exec_command",
-          "named": true
-        },
-        {
-          "type": "ping_command",
-          "named": true
-        },
-        {
-          "type": "show_command",
-          "named": true
-        },
-        {
-          "type": "traceroute_command",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "ip_int_brief_entry",
-    "named": true,
-    "fields": {
-      "address": {
+      },
+      "name": {
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
           {
             "type": "ipv4_address",
             "named": true
           },
           {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
             "type": "word",
             "named": true
           }
         ]
-      },
-      "interface": {
+      }
+    }
+  },
+  {
+    "type": "policy_map_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "command_statement",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "description_statement",
+          "named": true
+        },
+        {
+          "type": "policy_class_block",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "redistribute_statement",
+    "named": true,
+    "fields": {
+      "modifier": {
         "multiple": false,
-        "required": true,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
         "types": [
           {
             "type": "interface_name",
             "named": true
-          }
-        ]
-      },
-      "method": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "word",
+            "type": "ipv4_address",
             "named": true
-          }
-        ]
-      },
-      "ok": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
           {
             "type": "word",
             "named": true
@@ -637,17 +2025,7 @@
         "required": true,
         "types": [
           {
-            "type": "operational_status",
-            "named": true
-          }
-        ]
-      },
-      "status": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "operational_status",
+            "type": "word",
             "named": true
           }
         ]
@@ -655,104 +2033,54 @@
     }
   },
   {
-    "type": "ip_int_brief_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "ip_int_brief_entry",
-          "named": true
-        },
-        {
-          "type": "ip_int_brief_header",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "operational_status",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "word",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "ping_command",
+    "type": "route_map_block",
     "named": true,
     "fields": {
-      "destination": {
+      "action": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
-            "type": "ipv4_address",
+            "type": "deny",
+            "named": false
+          },
+          {
+            "type": "permit",
+            "named": false
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "route_map_body",
             "named": true
           }
         ]
       },
-      "execution": {
+      "modifier": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
-            "type": "kw_ping",
+            "type": "modifier",
             "named": true
           }
         ]
       },
-      "output": {
+      "name": {
         "multiple": false,
         "required": true,
         "types": [
           {
-            "type": "ping_output",
+            "type": "word",
             "named": true
           }
         ]
-      }
-    }
-  },
-  {
-    "type": "ping_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "ping_stream_line",
-          "named": true
-        },
-        {
-          "type": "ping_summary",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "ping_stream_line",
-    "named": true,
-    "fields": {}
-  },
-  {
-    "type": "ping_summary",
-    "named": true,
-    "fields": {
-      "rtt_avg": {
+      },
+      "sequence": {
         "multiple": false,
         "required": false,
         "types": [
@@ -761,403 +2089,134 @@
             "named": true
           }
         ]
-      },
-      "rtt_max": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
-      },
-      "rtt_min": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
-      },
-      "sent_qty": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
-      },
-      "success_qty": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
-      },
-      "success_rate": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "number",
-            "named": true
-          }
-        ]
       }
     }
   },
   {
-    "type": "show_command",
+    "type": "route_map_body",
     "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "generic_show_command",
-          "named": true
-        },
-        {
-          "type": "kw_show",
-          "named": true
-        },
-        {
-          "type": "show_interface_command",
-          "named": true
-        },
-        {
-          "type": "show_inventory_command",
-          "named": true
-        },
-        {
-          "type": "show_ip_command",
-          "named": true
-        },
-        {
-          "type": "show_running_config_command",
-          "named": true
-        },
-        {
-          "type": "show_version_command",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "show_interface_command",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "kw_interface",
-          "named": true
-        },
-        {
-          "type": "show_interface_status_command",
-          "named": true
-        },
-        {
-          "type": "show_interfaces_stats_command",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "show_interface_status_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "generic_output_line",
-            "named": true
-          },
-          {
-            "type": "kw_status",
-            "named": true
-          },
-          {
-            "type": "|",
-            "named": false
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "interface_status_output",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "show_interfaces_stats_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": true,
-        "required": false,
-        "types": [
-          {
-            "type": "generic_output_line",
-            "named": true
-          },
-          {
-            "type": "|",
-            "named": false
-          }
-        ]
-      },
-      "interface": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "interface_name",
-            "named": true
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "output_content",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "show_inventory_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "generic_output_line",
-            "named": true
-          },
-          {
-            "type": "kw_inventory",
-            "named": true
-          },
-          {
-            "type": "|",
-            "named": false
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "inventory_output",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "show_ip_command",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "generic_show_ip_command",
-          "named": true
-        },
-        {
-          "type": "kw_ip",
-          "named": true
-        },
-        {
-          "type": "show_ip_interface_command",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "show_ip_interface_brief_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "generic_output_line",
-            "named": true
-          },
-          {
-            "type": "kw_brief",
-            "named": true
-          },
-          {
-            "type": "|",
-            "named": false
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "ip_int_brief_output",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "show_ip_interface_command",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "kw_interface",
-          "named": true
-        },
-        {
-          "type": "show_interfaces_stats_command",
-          "named": true
-        },
-        {
-          "type": "show_ip_interface_brief_command",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "show_running_config_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "generic_output_line",
-            "named": true
-          },
-          {
-            "type": "kw_run",
-            "named": true
-          },
-          {
-            "type": "|",
-            "named": false
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "output_content",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "show_version_command",
-    "named": true,
-    "fields": {
-      "execution": {
-        "multiple": true,
-        "required": true,
-        "types": [
-          {
-            "type": "generic_output_line",
-            "named": true
-          },
-          {
-            "type": "kw_version",
-            "named": true
-          },
-          {
-            "type": "|",
-            "named": false
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "version_output",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "source_file",
-    "named": true,
-    "root": true,
     "fields": {},
     "children": {
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "command_statement",
+          "named": true
+        },
         {
           "type": "comment",
           "named": true
         },
         {
-          "type": "ios_config_segment",
+          "type": "description_statement",
           "named": true
         },
         {
-          "type": "ios_exec_segment",
+          "type": "match_statement",
+          "named": true
+        },
+        {
+          "type": "set_statement",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "text",
+    "type": "router_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "router_body",
+            "named": true
+          }
+        ]
+      },
+      "instance": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "protocol": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "router_body",
     "named": true,
     "fields": {},
     "children": {
@@ -1165,38 +2224,210 @@
       "required": false,
       "types": [
         {
-          "type": "interface_name",
+          "type": "address_family_block",
           "named": true
         },
         {
-          "type": "ipv4_address",
+          "type": "command_statement",
           "named": true
         },
         {
-          "type": "ipv6_address",
+          "type": "comment",
           "named": true
         },
         {
-          "type": "mac_address",
+          "type": "description_statement",
           "named": true
         },
         {
-          "type": "number",
+          "type": "neighbor_statement",
           "named": true
         },
         {
-          "type": "punctuation",
+          "type": "network_statement",
           "named": true
         },
         {
-          "type": "word",
+          "type": "redistribute_statement",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "traceroute_command",
+    "type": "set_statement",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "shutdown_statement",
+    "named": true,
+    "fields": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "speed_statement",
+    "named": true,
+    "fields": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "speed": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "standby_statement",
+    "named": true,
+    "fields": {
+      "group": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "static_route_statement",
     "named": true,
     "fields": {
       "destination": {
@@ -1208,43 +2439,15 @@
             "named": true
           },
           {
-            "type": "word",
+            "type": "ipv4_prefix",
             "named": true
-          }
-        ]
-      },
-      "execution": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "kw_traceroute",
+            "type": "ipv6_address",
             "named": true
-          }
-        ]
-      },
-      "output": {
-        "multiple": false,
-        "required": true,
-        "types": [
+          },
           {
-            "type": "traceroute_output",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "traceroute_hop_line",
-    "named": true,
-    "fields": {
-      "hop_address": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "ipv4_address",
+            "type": "ipv6_prefix",
             "named": true
           },
           {
@@ -1253,32 +2456,78 @@
           }
         ]
       },
-      "hop_number": {
+      "family": {
         "multiple": false,
         "required": true,
         "types": [
           {
-            "type": "number",
+            "type": "ip",
+            "named": false
+          },
+          {
+            "type": "ipv6",
+            "named": false
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
             "named": true
           }
         ]
       },
-      "rtt": {
+      "option": {
         "multiple": true,
         "required": false,
         "types": [
           {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
             "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
             "named": true
           }
         ]
       },
-      "timeout": {
-        "multiple": true,
+      "vrf": {
+        "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "punctuation",
+            "type": "word",
             "named": true
           }
         ]
@@ -1286,48 +2535,78 @@
     }
   },
   {
-    "type": "traceroute_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "traceroute_hop_line",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "version_output",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "version_serial_line",
-          "named": true
-        },
-        {
-          "type": "version_software_line",
-          "named": true
-        },
-        {
-          "type": "version_uptime_line",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "version_serial_line",
+    "type": "switchport_statement",
     "named": true,
     "fields": {
-      "serial": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "username_statement",
+    "named": true,
+    "fields": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
         "multiple": false,
         "required": true,
         "types": [
@@ -1336,21 +2615,53 @@
             "named": true
           }
         ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
       }
-    },
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "generic_output_line",
-          "named": true
-        }
-      ]
     }
   },
   {
-    "type": "version_software_line",
+    "type": "version_statement",
     "named": true,
     "fields": {
       "version": {
@@ -1358,7 +2669,35 @@
         "required": true,
         "types": [
           {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
             "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
             "named": true
           },
           {
@@ -1367,27 +2706,224 @@
           }
         ]
       }
-    },
+    }
+  },
+  {
+    "type": "vlan_block",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "vlan_body",
+            "named": true
+          }
+        ]
+      },
+      "id": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "vlan_body",
+    "named": true,
+    "fields": {},
     "children": {
       "multiple": true,
       "required": false,
       "types": [
         {
-          "type": "generic_output_line",
+          "type": "command_statement",
           "named": true
         },
         {
-          "type": "word",
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "description_statement",
+          "named": true
+        },
+        {
+          "type": "vlan_name_statement",
           "named": true
         }
       ]
     }
   },
   {
-    "type": "version_uptime_line",
+    "type": "vlan_name_statement",
     "named": true,
     "fields": {
-      "hostname": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "vrf_block",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "interface_name",
+            "named": true
+          },
+          {
+            "type": "ipv4_address",
+            "named": true
+          },
+          {
+            "type": "ipv4_prefix",
+            "named": true
+          },
+          {
+            "type": "ipv6_address",
+            "named": true
+          },
+          {
+            "type": "ipv6_prefix",
+            "named": true
+          },
+          {
+            "type": "mac_address",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "quoted_string",
+            "named": true
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "kind": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "definition",
+            "named": false
+          },
+          {
+            "type": "word",
+            "named": true
+          }
+        ]
+      },
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
         "multiple": false,
         "required": false,
         "types": [
@@ -1396,13 +2932,29 @@
             "named": true
           }
         ]
+      }
+    }
+  },
+  {
+    "type": "vrf_forwarding_statement",
+    "named": true,
+    "fields": {
+      "modifier": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "modifier",
+            "named": true
+          }
+        ]
       },
-      "uptime": {
+      "vrf": {
         "multiple": false,
         "required": true,
         "types": [
           {
-            "type": "text",
+            "type": "word",
             "named": true
           }
         ]
@@ -1410,183 +2962,164 @@
     }
   },
   {
-    "type": "\n",
+    "type": "word",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "access-group",
     "named": false
   },
   {
-    "type": "\r\n",
+    "type": "access-list",
     "named": false
   },
   {
-    "type": "(",
+    "type": "address",
     "named": false
   },
   {
-    "type": ")",
+    "type": "address-family",
     "named": false
   },
   {
-    "type": ",",
+    "type": "area",
     "named": false
   },
   {
-    "type": "/",
+    "type": "bandwidth",
     "named": false
   },
   {
-    "type": "=",
+    "type": "banner",
     "named": false
   },
   {
-    "type": "Cisco",
-    "named": false
-  },
-  {
-    "type": "DESCR:",
-    "named": false
-  },
-  {
-    "type": "Directory",
-    "named": false
-  },
-  {
-    "type": "ID",
-    "named": false
-  },
-  {
-    "type": "NAME:",
-    "named": false
-  },
-  {
-    "type": "PID:",
-    "named": false
-  },
-  {
-    "type": "Processor",
-    "named": false
-  },
-  {
-    "type": "SN:",
-    "named": false
-  },
-  {
-    "type": "VID:",
-    "named": false
-  },
-  {
-    "type": "Version",
-    "named": false
-  },
-  {
-    "type": "board",
-    "named": false
-  },
-  {
-    "type": "bytes",
-    "named": false
-  },
-  {
-    "type": "deleted",
-    "named": false
-  },
-  {
-    "type": "down",
-    "named": false
-  },
-  {
-    "type": "free",
-    "named": false
-  },
-  {
-    "type": "generic_output_line",
+    "type": "banner_body",
     "named": true
+  },
+  {
+    "type": "banner_delimiter",
+    "named": true
+  },
+  {
+    "type": "channel-group",
+    "named": false
+  },
+  {
+    "type": "class",
+    "named": false
+  },
+  {
+    "type": "class-map",
+    "named": false
+  },
+  {
+    "type": "default",
+    "named": false
+  },
+  {
+    "type": "definition",
+    "named": false
+  },
+  {
+    "type": "deny",
+    "named": false
+  },
+  {
+    "type": "description",
+    "named": false
+  },
+  {
+    "type": "duplex",
+    "named": false
+  },
+  {
+    "type": "exec-timeout",
+    "named": false
+  },
+  {
+    "type": "extended",
+    "named": false
+  },
+  {
+    "type": "forwarding",
+    "named": false
+  },
+  {
+    "type": "free_text",
+    "named": true
+  },
+  {
+    "type": "hostname",
+    "named": false
+  },
+  {
+    "type": "interface",
+    "named": false
   },
   {
     "type": "interface_name",
     "named": true
   },
   {
-    "type": "interface_status_header",
-    "named": true
-  },
-  {
-    "type": "ip_int_brief_header",
-    "named": true
+    "type": "ip",
+    "named": false
   },
   {
     "type": "ipv4_address",
     "named": true
   },
   {
+    "type": "ipv4_prefix",
+    "named": true
+  },
+  {
+    "type": "ipv6",
+    "named": false
+  },
+  {
     "type": "ipv6_address",
     "named": true
   },
   {
-    "type": "is",
+    "type": "ipv6_prefix",
+    "named": true
+  },
+  {
+    "type": "line",
     "named": false
-  },
-  {
-    "type": "kw_brief",
-    "named": true
-  },
-  {
-    "type": "kw_configure",
-    "named": true
-  },
-  {
-    "type": "kw_dir",
-    "named": true
-  },
-  {
-    "type": "kw_interface",
-    "named": true
-  },
-  {
-    "type": "kw_inventory",
-    "named": true
-  },
-  {
-    "type": "kw_ip",
-    "named": true
-  },
-  {
-    "type": "kw_ping",
-    "named": true
-  },
-  {
-    "type": "kw_run",
-    "named": true
-  },
-  {
-    "type": "kw_show",
-    "named": true
-  },
-  {
-    "type": "kw_status",
-    "named": true
-  },
-  {
-    "type": "kw_terminal",
-    "named": true
-  },
-  {
-    "type": "kw_traceroute",
-    "named": true
-  },
-  {
-    "type": "kw_version",
-    "named": true
   },
   {
     "type": "mac_address",
     "named": true
   },
   {
-    "type": "min/avg/max",
+    "type": "mask",
     "named": false
   },
   {
-    "type": "ms",
+    "type": "match",
+    "named": false
+  },
+  {
+    "type": "mtu",
+    "named": false
+  },
+  {
+    "type": "name",
+    "named": false
+  },
+  {
+    "type": "neighbor",
+    "named": false
+  },
+  {
+    "type": "network",
+    "named": false
+  },
+  {
+    "type": "no",
     "named": false
   },
   {
@@ -1594,43 +3127,91 @@
     "named": true
   },
   {
-    "type": "of",
+    "type": "object-group",
     "named": false
   },
   {
-    "type": "output_content",
+    "type": "permit",
+    "named": false
+  },
+  {
+    "type": "policy-map",
+    "named": false
+  },
+  {
+    "type": "quoted_string",
     "named": true
   },
   {
-    "type": "punctuation",
-    "named": true
-  },
-  {
-    "type": "round-trip",
+    "type": "redistribute",
     "named": false
   },
   {
-    "type": "total",
+    "type": "remark",
     "named": false
   },
   {
-    "type": "unset",
+    "type": "remote-as",
     "named": false
   },
   {
-    "type": "up",
+    "type": "route",
     "named": false
   },
   {
-    "type": "uptime",
+    "type": "route-map",
     "named": false
   },
   {
-    "type": "word",
-    "named": true
+    "type": "router",
+    "named": false
   },
   {
-    "type": "|",
+    "type": "sequence",
+    "named": false
+  },
+  {
+    "type": "set",
+    "named": false
+  },
+  {
+    "type": "shutdown",
+    "named": false
+  },
+  {
+    "type": "speed",
+    "named": false
+  },
+  {
+    "type": "standard",
+    "named": false
+  },
+  {
+    "type": "standby",
+    "named": false
+  },
+  {
+    "type": "switchport",
+    "named": false
+  },
+  {
+    "type": "transport",
+    "named": false
+  },
+  {
+    "type": "username",
+    "named": false
+  },
+  {
+    "type": "version",
+    "named": false
+  },
+  {
+    "type": "vlan",
+    "named": false
+  },
+  {
+    "type": "vrf",
     "named": false
   }
 ]

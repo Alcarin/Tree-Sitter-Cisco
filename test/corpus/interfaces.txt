@@ -1,0 +1,132 @@
+==============================
+Interfaces: L3 Addressing, VRF, ACL, HSRP, and Sub-blocks
+==============================
+interface GigabitEthernet0/1
+ description ## Uplink to ISP (Primary) ##
+ vrf forwarding WAN
+ ip address 192.168.1.1 255.255.255.0
+ ip address 192.168.2.1 255.255.255.0 secondary
+ ipv6 address 2001:db8::1/64
+ ip access-group INBOUND in
+ standby 10 ip 192.168.1.254
+ mtu 1500
+ bandwidth 1000000
+ speed auto
+ duplex full
+ no ip redirects
+ no shutdown
+!
+interface Dialer1
+ ip address negotiated
+ shutdown
+!
+interface ATM0/0/0.38 point-to-point
+ pvc 0/38
+  description ADSL PVC
+  oam-pvc 0
+ !
+!
+
+---
+
+(config_file
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (description_statement
+        text: (free_text))
+      (vrf_forwarding_statement
+        vrf: (word))
+      (ip_address_statement
+        address: (ipv4_address)
+        mask: (ipv4_address))
+      (ip_address_statement
+        address: (ipv4_address)
+        mask: (ipv4_address)
+        option: (word))
+      (ipv6_address_statement
+        address: (ipv6_prefix))
+      (ip_access_group_statement
+        acl: (word)
+        direction: (word))
+      (standby_statement
+        group: (number)
+        option: (word)
+        option: (ipv4_address))
+      (mtu_statement
+        size: (number))
+      (bandwidth_statement
+        kbps: (number))
+      (speed_statement
+        speed: (word))
+      (duplex_statement
+        mode: (word))
+      (command_statement
+        modifier: (modifier)
+        name: (word)
+        argument: (word))
+      (shutdown_statement
+        modifier: (modifier))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ip_address_statement
+        mode: (word))
+      (shutdown_statement)))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    option: (word)
+    body: (interface_body
+      (command_statement
+        name: (word)
+        argument: (word)
+        body: (block
+          (description_statement
+            text: (free_text))
+          (command_statement
+            name: (word)
+            argument: (number))))
+      (comment)))
+  (comment))
+
+==============================
+Interfaces: L2 Switchport, Channel-Group, and Abbreviations
+==============================
+int FastEthernet0/1
+ desc Access Port
+ sw mode access
+ switchport access vlan 10
+ switchport trunk allowed vlan 10,20,30-40
+ channel-group 1 mode active
+ no ip addr
+!
+
+---
+
+(config_file
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (description_statement
+        text: (free_text))
+      (switchport_statement
+        option: (word)
+        option: (word))
+      (switchport_statement
+        option: (word)
+        option: (word)
+        option: (number))
+      (switchport_statement
+        option: (word)
+        option: (word)
+        option: (word)
+        option: (word))
+      (channel_group_statement
+        group: (number)
+        option: (word)
+        option: (word))
+      (ip_address_statement
+        modifier: (modifier))))
+  (comment))

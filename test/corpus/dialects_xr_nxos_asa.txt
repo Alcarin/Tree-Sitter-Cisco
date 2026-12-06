@@ -1,0 +1,108 @@
+==============================
+Dialects: IOS-XR, NX-OS, and ASA Configurations
+==============================
+! IOS-XR
+interface MgmtEth0/RP0/CPU0/0
+ ipv4 address 10.0.0.1 255.255.255.0
+!
+router ospf CORE
+ area 0
+  interface Bundle-Ether1
+   cost 10
+  !
+ !
+!
+! NX-OS
+feature bgp
+vrf context MANAGEMENT
+ ip route 0.0.0.0/0 10.0.0.254
+!
+interface Ethernet1/1
+ switchport
+ switchport mode trunk
+!
+! ASA
+interface GigabitEthernet0/0
+ nameif outside
+ security-level 0
+ ip address 203.0.113.1 255.255.255.0
+!
+access-list OUTSIDE_IN extended permit tcp any host 203.0.113.10 eq 443
+!
+
+---
+
+(config_file
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (command_statement
+        name: (word)
+        argument: (word)
+        argument: (ipv4_address)
+        argument: (ipv4_address))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (word)
+    body: (router_body
+      (command_statement
+        name: (word)
+        argument: (number)
+        body: (block
+          (command_statement
+            name: (word)
+            argument: (interface_name)
+            body: (block
+              (command_statement
+                name: (word)
+                argument: (number))))
+          (comment)))
+      (comment)))
+  (comment)
+  (comment)
+  (command_statement
+    name: (word)
+    argument: (word))
+  (vrf_block
+    kind: (word)
+    argument: (word)
+    body: (block
+      (command_statement
+        name: (word)
+        argument: (word)
+        argument: (ipv4_prefix)
+        argument: (ipv4_address))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (switchport_statement)
+      (switchport_statement
+        option: (word)
+        option: (word))))
+  (comment)
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (command_statement
+        name: (word)
+        argument: (word))
+      (command_statement
+        name: (word)
+        argument: (number))
+      (ip_address_statement
+        address: (ipv4_address)
+        mask: (ipv4_address))))
+  (comment)
+  (numbered_acl_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    argument: (word)
+    argument: (ipv4_address)
+    argument: (word)
+    argument: (number))
+  (comment))

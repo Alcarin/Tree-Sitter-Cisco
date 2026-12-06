@@ -1,103 +1,168 @@
-const primitives = require('./rules/common/primitives.js');
-const common = require('./rules/common.js');
-const operational = require('./rules/operational.js');
+/**
+ * @file Tree-sitter grammar for Cisco configurations (IOS, IOS-XE, IOS-XR, NX-OS, ASA).
+ *
+ * Architecture: "Structural-First + Semantic Core"
+ *  - Universal indentation-based block structure (`command_statement` + optional `block`)
+ *    guarantees 0 errors and arbitrary nesting depth on any Cisco config.
+ *  - Semantic core modules enrich key constructs (system, interfaces, routing, security,
+ *    switching, QoS) with dedicated AST nodes and named fields with ZERO GLR conflicts.
+ */
+
+const {
+  primitives,
+  wordExcluding,
+  argExcluding,
+  buildKeywordRules,
+} = require('./rules/primitives');
+const system = require('./rules/system');
+const interfaces = require('./rules/interfaces');
+const routing = require('./rules/routing');
+const security = require('./rules/security');
+const switchingQos = require('./rules/switching_qos');
+
+// Build hidden keyword rules AFTER all semantic modules have registered their keywords
+const keywordRules = buildKeywordRules();
+
+const TOP_LEVEL_OWN_HEADS = [
+  'no', 'default', 'version', 'hostname', 'banner', 'username',
+  'vrf', 'line', 'interface', 'router', 'route-map', 'access-list',
+  'object-group', 'vlan', 'class-map', 'policy-map', 'ip', 'ipv6',
+];
 
 module.exports = grammar({
   name: 'cisco',
 
+  word: $ => $.word,
+
   extras: $ => [
     /[ \t]/,
-    $._console_noise
-  ],
-
-  conflicts: $ => [
   ],
 
   externals: $ => [
-    $._indent,             // 0
-    $._dedent,             // 1
-    $._newline_ext,        // 2
-    $.output_content,      // 3
-    $._prompt_exec,        // 4
-    $._prompt_config_ext,  // 5
-    $._error_marker,       // 6
-    $._syslog_msg,         // 7
-    $._console_noise,      // 8
-    $._field_separator,    // 9
-    $._dashed_line,        // 10
-    $._banner_delimiter,   // 11
-    $._banner_body,        // 12
-    $._output_start,       // 13
-    $._output_continue,    // 14
-    $._output_end,         // 15
-    $._output_none,        // 16
-    $.subnet_mask,         // 17
-    $.wildcard_mask,       // 18
-    $.invalid_ip,          // 19
-    $._banner_trigger,     // 20
+    $._indent,
+    $._dedent,
+    $._newline,
+    $.banner_delimiter,
+    $.banner_body,
+    $._error_sentinel,
   ],
 
+  conflicts: $ => [],
+
   rules: {
-    source_file: $ => repeat(choice(
-      $.ios_exec_segment,
-      $.ios_config_segment,
-      $._syslog_msg,
+    config_file: $ => repeat($._top_level_item),
+
+    _top_level_item: $ => choice(
       $.comment,
+      $.version_statement,
+      $.hostname_statement,
+      $.banner_block,
+      $.username_statement,
+      $.vrf_block,
+      $.line_block,
+      $.interface_block,
+      $.router_block,
+      $.static_route_statement,
+      $.route_map_block,
+      $.access_list_block,
+      $.numbered_acl_statement,
+      $.object_group_block,
+      $.vlan_block,
+      $.class_map_block,
+      $.policy_map_block,
+      $.command_statement,
       $._newline
-    )),
-
-    // Il segmento EXEC è l'unico guardiano dei comandi operativi
-    ios_exec_segment: $ => seq(
-      $._prompt_exec,
-      $._command_tree // Qui inizia la ramificazione vera
     ),
 
-    ios_config_segment: $ => seq(
-      $._prompt_config_ext,
-      field('execution', choice($.command, $._newline)),
-      optional(choice(
-        seq($._output_start, field('output', $.output_content), $._output_end),
-        $._output_none
-      ))
+    // Generic indented child block (arbitrary nesting depth for any Cisco section)
+    block: $ => seq(
+      $._indent,
+      repeat1(choice(
+        $.comment,
+        $.description_statement,
+        alias($._block_command, $.command_statement),
+        $._newline
+      )),
+      $._dedent
     ),
 
-    // --- AGGREGATORI DI OUTPUT (Usati dalle foglie dell'albero) ---
+    _head_block: $ => wordExcluding($, ['no', 'default', 'description']),
+    _head_top: $ => wordExcluding($, TOP_LEVEL_OWN_HEADS),
+    _arg_top_ip: $ => argExcluding($, ['route', 'access-list']),
+    _arg_top_acl_other: $ => argExcluding($, ['standard', 'extended']),
 
-    ping_output: $ => repeat1(seq($._output_continue, choice($.ping_stream_line, $.ping_summary), $._newline)),
-
-    ip_int_brief_output: $ => seq(
-        seq($._output_continue, $.ip_int_brief_header, $._newline),
-        repeat1(seq($._output_continue, $.ip_int_brief_entry, $._newline))
+    _block_command: $ => seq(
+      optional(field('modifier', $.modifier)),
+      field('name', $._head_block),
+      optional($._arguments),
+      $._newline,
+      optional(field('body', $.block))
     ),
 
-    version_output: $ => repeat1(seq($._output_continue, choice($.version_uptime_line, $.version_software_line, $.version_serial_line), $._newline)),
-
-    inventory_output: $ => repeat1(seq($._output_continue, choice($.inventory_name_line, $.inventory_pid_line), $._newline)),
-
-    interface_status_output: $ => seq(
-        seq($._output_continue, $.interface_status_header, $._newline),
-        repeat1(seq($._output_continue, $.interface_status_entry, $._newline))
+    // Cisco comment line starting with `!`
+    comment: $ => seq(
+      token(seq('!', /[^\r\n]*/)),
+      $._newline
     ),
 
-    dir_output: $ => prec(1000, seq(
-        seq(optional($._output_continue), $.dir_header, $._newline),
-        repeat1(seq(optional($._output_continue), $.dir_entry, $._newline)),
-        seq(optional($._output_continue), $.dir_summary, $._newline)
-    )),
+    // Top-level structural fallback (handles any unmapped Cisco command or block,
+    // including generic `ip ...` / `ipv6 ...` like `ip cef`, `ip nat`, `ipv6 dhcp pool`)
+    command_statement: $ => choice(
+      seq(
+        optional(field('modifier', $.modifier)),
+        field('name', $._head_top),
+        optional($._arguments),
+        $._newline,
+        optional(field('body', $.block))
+      ),
+      seq(
+        optional(field('modifier', $.modifier)),
+        field('name', alias($._kw_ip, $.word)),
+        choice(
+          seq(field('argument', $._arg_top_ip), optional($._arguments)),
+          seq(
+            field('argument', alias($._kw_access_list, $.word)),
+            field('argument', $._arg_top_acl_other),
+            optional($._arguments)
+          )
+        ),
+        $._newline,
+        optional(field('body', $.block))
+      ),
+      seq(
+        optional(field('modifier', $.modifier)),
+        field('name', alias($._kw_ipv6, $.word)),
+        field('argument', $._arg_top_ip),
+        optional($._arguments),
+        $._newline,
+        optional(field('body', $.block))
+      )
+    ),
 
-    traceroute_output: $ => repeat1(seq($._output_continue, $.traceroute_hop_line, $._newline)),
+    // Shared argument lists (keeps LR state table compact)
+    _arguments: $ => repeat1(field('argument', $._argument)),
+    _options: $ => repeat1(field('option', $._argument)),
 
-    diagnostic_output: $ => repeat1(seq($._output_continue, choice(prec(500, $.configuration_line), prec(1, $.generic_output_line)), $._newline)),
+    _any_word: $ => wordExcluding($, []),
 
-    _output_content: $ => repeat1(seq($._output_continue, $.generic_output_line, $._newline)),
+    _argument: $ => choice(
+      $.ipv4_prefix,
+      $.ipv4_address,
+      $.ipv6_prefix,
+      $.ipv6_address,
+      $.mac_address,
+      $.interface_name,
+      $.quoted_string,
+      $.number,
+      $._any_word
+    ),
 
-    comment: $ => seq(token(seq('!', /[^\r\n]*/)), $._newline),
-
-    generic_output_line: $ => token(prec(10, /[^\r\n]+/)),
-    _newline: $ => choice('\n', '\r\n', $._newline_ext),
-
+    ...keywordRules,
     ...primitives,
-    ...common,
-    ...operational,
-  }
+    ...system,
+    ...interfaces,
+    ...routing,
+    ...security,
+    ...switchingQos,
+  },
 });

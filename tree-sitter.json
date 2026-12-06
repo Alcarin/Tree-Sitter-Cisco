@@ -1,9 +1,9 @@
 {
-  "reference": "master",
+  "reference": "main",
   "metadata": {
-    "version": "0.1.0",
+    "version": "0.2.0",
     "license": "MIT",
-    "description": "Cisco configuration parser for tree-sitter",
+    "description": "Cisco configuration parser for tree-sitter (IOS, IOS-XE, IOS-XR, NX-OS, ASA)",
     "authors": [
       {
         "name": "Francesco Rubeo"
@@ -13,10 +13,10 @@
       "tree-sitter",
       "cisco",
       "ios",
-      "nxos",
-      "asa",
       "ios-xe",
       "ios-xr",
+      "nxos",
+      "asa",
       "network",
       "parser",
       "cli"
@@ -40,7 +40,10 @@
         "nxos",
         "xr",
         "asa"
-      ]
+      ],
+      "highlights": "queries/highlights.scm",
+      "folds": "queries/folds.scm",
+      "indents": "queries/indents.scm"
     }
   ],
   "bindings": {

@@ -1,8 +1,8 @@
 [package]
 name = "tree-sitter-cisco"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Francesco Rubeo"]
-description = "Cisco configuration parser for tree-sitter"
+description = "Cisco configuration parser for tree-sitter (IOS, IOS-XE, IOS-XR, NX-OS, ASA)"
 repository = "https://github.com/Alcarin/Tree-Sitter-Cisco"
 edition = "2021"
 license = "MIT"

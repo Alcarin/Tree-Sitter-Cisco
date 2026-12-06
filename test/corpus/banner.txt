@@ -1,0 +1,37 @@
+==============================
+Banner: Multi-line ^C Delimiter With Caret Inside Body
+==============================
+banner motd ^C
+Authorized access only!
+Caret ^ inside text is safe.
+^C
+!
+
+---
+
+(config_file
+  (banner_block
+    type: (word)
+    (banner_delimiter)
+    body: (banner_body)
+    (banner_delimiter))
+  (comment))
+
+==============================
+Banner: Single-line Custom Delimiter and Empty Banner
+==============================
+banner login %Welcome to Core-R1%
+banner exec ^C^C
+
+---
+
+(config_file
+  (banner_block
+    type: (word)
+    (banner_delimiter)
+    body: (banner_body)
+    (banner_delimiter))
+  (banner_block
+    type: (word)
+    (banner_delimiter)
+    (banner_delimiter)))

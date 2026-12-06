@@ -1,4 +1,4 @@
-module github.com/Alcarin/tree-sitter-cisco
+module github.com/alcarin/tree-sitter-cisco
 
 go 1.23
 

@@ -1,0 +1,76 @@
+==============================
+Structure: Arbitrary Deep Nesting and Indented Comments
+==============================
+!
+key chain eigrp1
+ key 1
+  key-string 7 SECRET
+!
+archive
+ log config
+  logging enable
+  hidekeys
+ path ftp://host/backup/$h-
+!
+
+---
+
+(config_file
+  (comment)
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (word)
+    body: (block
+      (command_statement
+        name: (word)
+        argument: (number)
+        body: (block
+          (command_statement
+            name: (word)
+            argument: (number)
+            argument: (word))))))
+  (comment)
+  (command_statement
+    name: (word)
+    body: (block
+      (command_statement
+        name: (word)
+        argument: (word)
+        body: (block
+          (command_statement
+            name: (word)
+            argument: (word))
+          (command_statement
+            name: (word))))
+      (command_statement
+        name: (word)
+        argument: (word))))
+  (comment))
+
+==============================
+Structure: Modifiers, Trailing Spaces, and EOF Without Newline
+==============================
+no service pad
+default ip http server
+enable secret 5   
+end
+
+---
+
+(config_file
+  (command_statement
+    modifier: (modifier)
+    name: (word)
+    argument: (word))
+  (command_statement
+    modifier: (modifier)
+    name: (word)
+    argument: (word)
+    argument: (word))
+  (command_statement
+    name: (word)
+    argument: (word)
+    argument: (number))
+  (command_statement
+    name: (word)))

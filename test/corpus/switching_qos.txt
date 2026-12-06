@@ -1,0 +1,53 @@
+==============================
+Switching and QoS: VLAN, Class-Map, and Policy-Map
+==============================
+vlan 100
+ name USERS
+!
+class-map match-any VOICE
+ match dscp ef
+!
+policy-map QOS_OUT
+ description WAN Shaping
+ class VOICE
+  priority percent 30
+ class class-default
+  fair-queue
+!
+
+---
+
+(config_file
+  (vlan_block
+    id: (number)
+    body: (vlan_body
+      (vlan_name_statement
+        name: (word))))
+  (comment)
+  (class_map_block
+    argument: (word)
+    argument: (word)
+    body: (block
+      (command_statement
+        name: (word)
+        argument: (word)
+        argument: (word))))
+  (comment)
+  (policy_map_block
+    name: (word)
+    body: (policy_map_body
+      (description_statement
+        text: (free_text))
+      (policy_class_block
+        name: (word)
+        body: (block
+          (command_statement
+            name: (word)
+            argument: (word)
+            argument: (number))))
+      (policy_class_block
+        name: (word)
+        body: (block
+          (command_statement
+            name: (word))))))
+  (comment))

@@ -3,6 +3,6 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.tree-sitter</groupId>
   <artifactId>tree-sitter-cisco</artifactId>
-  <version>0.1.0</version>
-  <name>Tree-Sitter Cisco Binding</name>
+  <version>0.2.0</version>
+  <name>Cisco configuration parser for tree-sitter (IOS, IOS-XE, IOS-XR, NX-OS, ASA) Binding</name>
 </project>

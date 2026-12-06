@@ -1,51 +1,47 @@
 const { spawn } = require('child_process');
-const path = require('path');
 
 /**
- * Esegue un comando con un timeout per prevenire loop infiniti o saturazione RAM
- * tipici di alcune grammatiche tree-sitter ambigue durante la generazione o il test.
+ * Runs a command with a safety timeout to catch accidental infinite loops
+ * or runaway resource usage during grammar generation or testing.
  */
 function runCommand(command, args, timeoutMs = 60000) {
-    return new Promise((resolve, reject) => {
-        const formattedArgs = args.map(arg => (arg.includes(' ') && !arg.startsWith('"')) ? `"${arg}"` : arg);
-        console.log(`\x1b[36m[SafeRun]\x1b[0m Esecuzione: ${command} ${formattedArgs.join(' ')}`);
-        
-        const child = spawn(command, formattedArgs, { 
-            shell: true, 
-            stdio: 'inherit',
-            env: { ...process.env, PAGER: 'cat' } 
-        });
-        
-        const timer = setTimeout(() => {
-            console.error(`\x1b[31m[Critical Warning]\x1b[0m Timeout di ${timeoutMs/1000}s superato! Possibile loop o saturazione risorse.`);
-            child.kill('SIGKILL');
-            reject(new Error('Timeout'));
-        }, timeoutMs);
+  return new Promise((resolve, reject) => {
+    const fullCommand = [command, ...args.map((arg) => (arg.includes(' ') ? `"${arg}"` : arg))].join(' ');
+    console.log(`\x1b[36m[SafeRun]\x1b[0m Executing: ${fullCommand}`);
 
-        child.on('exit', (code) => {
-            clearTimeout(timer);
-            if (code === 0) resolve();
-            else reject(new Error(`Il comando è terminato con codice errore ${code}`));
-        });
+    const child = spawn(fullCommand, {
+      shell: true,
+      stdio: 'inherit',
+      env: { ...process.env, PAGER: 'cat' },
     });
+
+    const timer = setTimeout(() => {
+      console.error(`\x1b[31m[Critical Warning]\x1b[0m Timeout of ${timeoutMs / 1000}s exceeded!`);
+      child.kill('SIGKILL');
+      reject(new Error('Timeout'));
+    }, timeoutMs);
+
+    child.on('exit', (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(`Command exited with error code ${code}`));
+    });
+  });
 }
 
 async function main() {
-    const args = process.argv.slice(2);
-    if (args.length === 0) {
-        console.error("Uso: node safe-run.js <comando> [argomenti...]");
-        process.exit(1);
-    }
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
+    console.error('Usage: node scripts/safe-run.js <command> [args...]');
+    process.exit(1);
+  }
 
-    const command = args[0];
-    const commandArgs = args.slice(1);
-
-    try {
-        await runCommand(command, commandArgs);
-    } catch (err) {
-        console.error(`\x1b[31m[Fail]\x1b[0m ${err.message}`);
-        process.exit(1);
-    }
+  try {
+    await runCommand(args[0], args.slice(1));
+  } catch (err) {
+    console.error(`\x1b[31m[Fail]\x1b[0m ${err.message}`);
+    process.exit(1);
+  }
 }
 
 main();

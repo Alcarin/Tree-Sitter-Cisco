@@ -1,183 +1,102 @@
-# Contributing to Tree-Sitter Cisco Grammar
+# Contributing to `tree-sitter-cisco`
 
-This document defines the strict architectural and procedural standards required to extend the `Tree-Sitter-Cisco` parser. Adhering to these guidelines is mandatory to prevent **LR State Explosions**, **GLR Backtracking Failures**, and the **"Tug-of-War"** between structured commands and generic output.
-
----
-
-## 🏗️ Architecture Overview (Monorepo)
-
-The project is structured as a monorepo containing two distinct parsers to eliminate structural ambiguity between interactive sessions and static configuration files:
-
-1. **Root Parser (SSH/Operational Mode)**:
-    * **Scope**: Default mode for SSH logs, CLI captures, and interactive troubleshooting.
-    * **Paradigm**: Hierarchical Transaction (`Prompt -> Command Tree -> Sentinel -> Output`).
-    * **Entry Point**: `source_file`.
-2. **`cisco-config/` Parser (Deep Config Mode)**:
-    * **Scope**: Optimized for raw configuration backups (`.cfg`) and `show running-config` dumps.
-    * **Paradigm**: Pure hierarchy based on indentation, ignoring prompt tokens for maximum performance.
-    * **Entry Point**: `config_file`.
+This guide defines the architectural principles, grammar conventions, and verification workflow for extending `tree-sitter-cisco`.
 
 ---
 
-## 🎯 The Command Tree Architecture (CTA)
+## 1. Architectural Philosophy: *Structural-First + Semantic Core*
 
-To ensure deterministic parsing and prevent the parser from "guessing" between similar strings, we replicate the Cisco CLI's internal tree (the `?` help system).
+`tree-sitter-cisco` is a **configuration parser** for Cisco IOS, IOS-XE, IOS-XR, NX-OS, and ASA. It deliberately separates two concerns:
 
-### 1. The Dispatching Pattern (Hierarchical Public Trees)
+1. **Structural Foundation (Always Works, Zero Errors)**:
+   - Indentation (`INDENT` / `DEDENT` in `src/scanner.c`) drives arbitrary nesting via `command_statement` + optional `block`.
+   - Any unmapped Cisco command is parsed into a structured `command_statement` with typed primitive arguments (`ipv4_address`, `ipv4_prefix`, `ipv6_address`, `ipv6_prefix`, `mac_address`, `interface_name`, `quoted_string`, `number`, `word`).
+2. **Semantic Core (High-Value Nodes Only)**:
+   - We only add dedicated AST rules for constructs that meaningfully improve topology discovery, automation queries, diffing, or IDE features (e.g., `interface_block`, `router_block`, `access_list_block`, `static_route_statement`, `vlan_block`, `vrf_block`, `banner_block`).
+   - **Do NOT** try to encode or auto-generate the entire Cisco CLI dictionary (e.g., from YANG or `?` help crawlers). That causes LR state explosions, lexer conflicts, and version fragility.
+   - **Do NOT** add tabular `show` command output parsers or SSH session-framing logic to this grammar; those belong in the SSH client layer and template parsers such as `ntc-templates` (TextFSM) or TTP.
 
-Never define a command as a single flat sequence. Use a dispatching logic where each word narrows the search space. To ensure the AST is semantically queryable and supports rich highlighting, **all command branches and leaves must be public rules**.
+---
 
-*   **Branch**: A public rule (`..._command`) containing a keyword followed by a `choice` of sub-commands.
-*   **Leaf**: The final specialized rule that handles a specific command and its structured output.
-*   **Keywords**: Use `kw_<name>` (public) for command keywords to allow precise highlighting and AST filtering.
+## 2. Non-Negotiable Invariants
 
-```javascript
-// Hierarchical structure in rules/operational.js
+Every pull request must uphold these four invariants:
 
-show_command: $ => seq(
-  $.kw_show,               // Public keyword for highlighting
-  choice(
-    $.show_ip_command,     // Nested branch
-    $.show_version_command // Terminal leaf
-  )
-),
+1. **Zero GLR conflicts**: `conflicts: $ => []` in `grammar.js`. Never patch ambiguity with GLR conflicts or high numeric `prec(1000)` hacks.
+2. **Zero errors on real configs**: `npm run smoke` (`test/fixtures/ios_full_router.cfg`, 592 lines) must exit with code `0` and zero `ERROR` / `MISSING` nodes.
+3. **100% passing UTF-8 (no BOM) corpus tests**: `npm test` must pass completely, and every file in `test/corpus/` must be saved as UTF-8 **without** BOM (files with a UTF-8 BOM are silently skipped by `tree-sitter test`).
+4. **Minimal external scanner**: `src/scanner.c` owns only stateful/indentation tokens (`INDENT`, `DEDENT`, `NEWLINE`, `BANNER_DELIMITER`, `BANNER_BODY`, `ERROR_SENTINEL`). Never add stateless regex-like tokens (such as IP/subnet validation or prompt matching) to the C scanner.
 
-show_ip_command: $ => seq(
-  $.kw_ip,
-  choice(
-    $.show_ip_interface_command,
-    $.generic_show_ip_command // Fallback for unmapped 'show ip ...'
-  )
-)
+---
+
+## 3. How to Add a New Semantic Rule (Step by Step)
+
+### Step 1: Register keywords with `kw()`
+
+Always register new keywords in the relevant module under `rules/` using `kw()` from `rules/primitives.js`:
+
+```js
+const { kw, wordExcluding } = require('./primitives');
+
+kw('my-keyword', 'my-abbr'); // creates hidden rule $._kw_my_keyword aliased to 'my-keyword'
 ```
 
-This structure produces a "Queryable Path" in the AST:
-`(show_command (show_ip_command (show_ip_interface_command ...)))`
+Why `kw()`?
+- It defines a hidden `_kw_*` rule aliased to its canonical string literal (`'my-keyword'`), keeping ASTs clean (no noisy `(kw_...)` nodes) while allowing `"my-keyword" @keyword` in `queries/highlights.scm`.
+- It registers the keyword in `rules/primitives.js` so `wordExcluding()` automatically allows that keyword to still appear as a normal `word` argument inside any unmapped `command_statement`.
 
-*   **Implementation**: Use the **Nested Optional Prefix (NOP)** regex pattern. This covers all valid prefixes in a single deterministic rule.
-*   **Public Access**: Keywords must be public rules (e.g., `kw_show`) so they can be targeted by `highlights.scm` and external API queries.
-*   **Pattern**: For a word like `show` with a minimum of `sh`, use `/sh(ow?)?/i`.
-*   **Plurals**: For `interface/interfaces`, use `/int(erface)?s?/i`.
+### Step 2: Keep `command_statement` Conflict-Free with `wordExcluding()`
 
-```javascript
-// Correct implementation in rules/operational.js
-kw_show: $ => token(prec(100, /sh(ow?)?/i)),      // Matches: sh, sho, show
-kw_brief: $ => token(prec(100, /bri?(ef)?/i)),   // Matches: br, bri, brief
-kw_interface: $ => token(prec(100, /int(erface)?s?/i)), // Matches: int, interface, interfaces
+Whenever you add a new specialized statement to a scope (top-level or inside a specific `*_body`), add its canonical head keyword to that scope's exclusion list (`TOP_LEVEL_OWN_HEADS`, `INTERFACE_OWN_HEADS`, `ROUTER_OWN_HEADS`, etc.).
+
+> **Important Tree-sitter `alias()` rule:**
+> Always alias a **rule reference** (`alias($._my_command, $.command_statement)`), **never** an inline `seq(...)` (`alias(seq(...), $.command_statement)`). Aliasing a `seq` renames each child element individually instead of wrapping the statement in a single node.
+
+### Step 3: Respect Lexical Precedence Rules
+
+In `rules/primitives.js`, all value primitives (`ipv4_prefix`, `ipv4_address`, `ipv6_prefix`, `ipv6_address`, `mac_address`, `interface_name`, `quoted_string`, `number`, `word`) and all `_kw_*` rules intentionally share **lexical precedence `0`**, with `...keywordRules` declared before `...primitives` (and `word` declared last inside `primitives`).
+
+Why?
+- Tree-sitter prunes lower-precedence transitions at accepting DFA states. Keeping equal lexical precedence `0` guarantees **longest-match always wins** — so composite Cisco tokens like `65000:1`, `0/38`, `10,20,30-40`, `3.uk.pool.ntp.org`, and `notification-timer` stay single atomic `word` tokens instead of being split at a leading `number` or `no` keyword.
+- On exact-length matches, declaration order breaks ties deterministically (`_kw_*` and typed primitives beat `word`).
+
+### Step 4: Share Argument Lists to Keep `parser.c` Compact
+
+Reuse the shared `$._arguments` and `$._options` rules from `grammar.js` instead of writing fresh `repeat(field(..., $._argument))` loops in every rule. Also define every `wordExcluding(...)` / `argExcluding(...)` subset as its own hidden rule (`_head_*`, `_arg_*`) rather than inlining it inside multiple sequences.
+
+### Step 5: Update Queries, Tests, and Documentation
+
+1. Add test cases in `test/corpus/<module>.txt` (save as UTF-8 **without BOM**). Never run `tree-sitter test -u` without manually reviewing the generated AST.
+2. Add any new keywords/node types to `queries/highlights.scm`, `queries/folds.scm`, and `queries/indents.scm`.
+3. Update `COMMAND_DICTIONARY.md` (and `CHANGELOG.md` in English).
+
+---
+
+## 4. External Scanner Guidelines (`src/scanner.c`)
+
+`src/scanner.c` must remain pure, portable C99 with zero global mutable state (`static` flags, `getenv`, etc.):
+
+- **Error recovery guard**: Always check `if (valid_symbols[ERROR_SENTINEL]) return false;` at the very start of `tree_sitter_cisco_external_scanner_scan`.
+- **Bounds checking**: Always verify `s->indent_count < MAX_INDENT_LEVELS` before pushing onto `indent_stack`, and validate `length` during deserialization.
+- **Serialization**: Every field in `Scanner` must be serialized and deserialized deterministically so Tree-sitter's incremental re-parsing stays exact.
+- **Comments and blank lines**: Blank lines never alter indentation. Comments (`!`) follow Cisco IOS indentation rules: an indented ` !` opens/stays inside a block, while a dedented `!` closes inner blocks via `DEDENT`.
+- **EOF handling**: If a file ends mid-line without `\n`, the scanner emits one virtual `NEWLINE` (guarded by `eof_newline_emitted`) and then flushes any remaining `DEDENT`s.
+
+---
+
+## 5. Verification Checklist
+
+Run all checks before committing:
+
+```bash
+npm run generate   # Must succeed in a few seconds with 0 GLR conflicts
+npm test           # 100% pass across all corpus files
+npm run smoke      # Exit code 0 on test/fixtures/ios_full_router.cfg
+npx tree-sitter query queries/highlights.scm test/fixtures/ios_full_router.cfg > /dev/null
 ```
 
----
+If updating the release version in `tree-sitter.json`, run:
 
-## 🎯 The Goal: Semantic Richness (High Precision Architecture)
-
-The value of this parser lies in the **granularity** of its AST. We do not want an "approximate" tree; we want a structured representation of device state.
-
-* **Structure over Opacity**: Avoid using `generic_output_line` for data that has a predictable format (e.g., IP tables, version details). Use fields (`field()`) and specific sub-rules.
-* **The Bulldozer is a Safety Net**: The `_output_content` fallback exists only to prevent parser failure on unmapped output. As soon as an output format is identified, it should be promoted to a **Typed Segment**.
-* **Automation-Ready**: Every field added to the AST (e.g., `interface` in `ip_int_brief_entry`) directly increases the utility of the parser for automation tools.
-
----
-
-## 🔄 Integration via Injections
-
-The Operational parser does not parse complex configuration hierarchies directly. Instead, when a command like `show running-config` is encountered:
-
-1. The output block is captured as a semi-structured block.
-2. A **Language Injection** (defined in `queries/injections.scm`) delegates the internal parsing of that block to the `cisco-config` grammar.
-
----
-
-## 🛠️ The Golden Rules: Performance & Determinism
-
-### 1. Tight Coupling (Typed Segments)
-
-To prevent Tree-sitter from falling back to generic output, you **MUST** use **Typed Segments**. Every major command is a unique sequence.
-
-```javascript
-// Example in grammar.js
-show_ip_int_brief_segment: $ => seq(
-  $._prompt_exec,                          // 1. Precise Prompt
-  field('execution', $.show_command),      // 2. Precise Command (via Tree)
-  $._newline,                              // 3. Mandatory Newline
-  seq($._output_start,                     // 4. Scanner opens "the tap"
-      field('output', $.ip_int_brief_out), // 5. Structured Table
-      $._output_end)                       // 6. Scanner closes at next Prompt
-)
+```bash
+npm run sync-metadata
 ```
-
-### 2. Output State Machine (BOL Priority)
-
-The C external scanner manages the `in_output` state with **absolute priority at the beginning of a line (BOL)**.
-
-* **Sentinels** (`OUTPUT_START`, `CONTINUE`, `END`) are emitted **before** consuming spaces or identifying IPv4 addresses.
-* `_output_continue`: **Mandatory** at the start of every structured output line. The scanner only emits this if it **DOES NOT** see a prompt.
-
-### 3. Forced Greediness
-
-Always use `repeat1(seq($._output_continue, $.rule))` for tabular data. By making `_output_continue` a required prefix, the parser is physically unable to reduce the command until a prompt appears.
-
-### 4. Negative Dynamic Precedence
-
-The fallback `command` rule MUST use `prec.dynamic(-110)`. This ensures that if a line *could* be a structured entry (like a table row), the structured rule wins.
-
----
-
-## 📊 Adding Operational Commands (Step-by-Step)
-
-### 1. Map the CLI Path
-
-Identify where the command sits in the Cisco `?` tree. If you are adding `show ip interface brief`, you need to ensure `show`, `ip`, and `interface` branches exist.
-
-### 2. Define the Keywords
-
-Add public keywords in `rules/operational.js` (e.g., `kw_show`) using the NOP pattern and `prec(100)`.
-
-### 3. Build the Hierarchy
-
-Create the necessary nested `_command` rules to replicate the CLI tree. Ensure every level is public.
-
-### 4. Implement the Leaf Node
-
-The leaf node should handle the specific command syntax, any optional parameters, and the output block.
-
-```javascript
-show_ip_interface_brief_command: $ => seq(
-  field('execution', seq($.kw_brief, optional($._output_modifier))),
-  $._newline,
-  seq($._output_start, field('output', $.ip_int_brief_output), $._output_end)
-)
-```
-
-### 5. Update Queries
-
-Always update `queries/highlights.scm` to include your new `kw_...` nodes and `queries/injections.scm` if the command output requires config-mode parsing (like `show running-config`).
-
-```javascript
-ip_int_brief_entry: $ => seq(
-  field('interface', $.interface_name),
-  $._field_separator,
-  field('address', $.ipv4_address),
-  // ...
-)
-```
-
----
-
-## 🏗️ External Scanner Tools (`src/scanner.c`)
-
-The C scanner is the **Arbitrator** of the grammar.
-
-* **Zero-Length Decision**: Sentinels must call `lexer->mark_end(lexer)` immediately to avoid consuming characters needed by grammar rules (like interface names).
-* **Deterministic Identity**: The `in_output` state MUST be serialized/deserialized to support incremental parsing.
-
----
-
-## 📋 Development Methodology & Checklist
-
-1. **Define Intent**: Is it an operational command or a configuration statement?
-2. **Verify Contract**: Ensure `externals` in `grammar.js` exactly match `TokenType` in `scanner.c`.
-3. **Test for Greediness**: Run `tree-sitter parse --debug`. If a command reduces before the next prompt, you are missing `_output_continue`.
-4. **Performance Check**: `tree-sitter generate` should take < 5s. Longer times indicate an LR state explosion (usually caused by missing `prec` or ambiguous `choice` blocks).
-5. **Validation**: A change is only complete when:
-    * `tree-sitter parse` yields **zero** `ERROR` nodes.
-    * `CHANGELOG.md` is updated in the `[Unreleased]` section (English).

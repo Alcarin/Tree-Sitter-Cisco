@@ -1,31 +1,34 @@
 {
   "name": "tree-sitter-cisco",
-  "version": "0.1.0",
-  "description": "Cisco configuration parser for tree-sitter",
+  "version": "0.2.0",
+  "description": "Cisco configuration parser for tree-sitter (IOS, IOS-XE, IOS-XR, NX-OS, ASA)",
   "main": "index.js",
   "types": "bindings/node/index.d.ts",
   "scripts": {
     "install": "node-gyp-build",
     "prebuildify": "prebuildify --napi --strip",
-    "test": "npm run test:operational && npm run test:config",
-    "test:operational": "node scripts/safe-run.js tree-sitter test",
-    "test:config": "cd cisco-config && node ../scripts/safe-run.js tree-sitter test",
-    "test:update": "node scripts/safe-run.js tree-sitter test -u && cd cisco-config && node ../scripts/safe-run.js tree-sitter test -u",
-    "build": "node scripts/safe-run.js tree-sitter generate",
-    "build:config": "cd cisco-config && node ../scripts/safe-run.js tree-sitter generate",
-    "sync-metadata": "node scripts/sync-metadata.js",
-    "debug-server": "node scripts/trace_analyzer.js"
+    "generate": "node scripts/safe-run.js npx tree-sitter generate",
+    "build": "npm run generate",
+    "test": "node scripts/safe-run.js npx tree-sitter test",
+    "test:update": "node scripts/safe-run.js npx tree-sitter test -u",
+    "smoke": "node scripts/safe-run.js npx tree-sitter parse -q test/fixtures/ios_full_router.cfg",
+    "sync-metadata": "node scripts/sync-metadata.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Alcarin/Tree-Sitter-Cisco.git"
+    "url": "https://github.com/Alcarin/Tree-Sitter-Cisco.git"
   },
   "keywords": [
     "tree-sitter",
     "cisco",
     "ios",
+    "ios-xe",
+    "ios-xr",
     "nxos",
-    "asa"
+    "asa",
+    "network",
+    "parser",
+    "cli"
   ],
   "author": "Francesco Rubeo",
   "license": "MIT",
@@ -43,7 +46,6 @@
     }
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
     "nan": "^2.20.0",
     "prebuildify": "^6.0.0",
     "tree-sitter-cli": "^0.26.8"
