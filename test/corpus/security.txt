@@ -27,72 +27,639 @@ object-group network SERVERS
 
 (config_file
   (access_list_block
+    family: (address_family)
+    type: (acl_type)
     name: (word)
     body: (access_list_body
       (acl_remark
         text: (free_text))
       (acl_entry
         sequence: (number)
-        argument: (word)
-        argument: (word)
-        argument: (word)
-        argument: (ipv4_address)
-        argument: (word)
-        argument: (number))
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          (acl_any))
+        destination: (acl_endpoint
+          host: (ipv4_address))
+        destination_port: (acl_port_spec
+          operator: (acl_port_operator)
+          port: (number)))
       (acl_entry
         sequence: (number)
-        argument: (word)
-        argument: (word)
-        argument: (word)
-        argument: (word))))
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          (acl_any))
+        destination: (acl_endpoint
+          (acl_any))
+        option: (word))))
   (comment)
   (access_list_block
+    family: (address_family)
+    type: (acl_type)
     name: (word)
     body: (access_list_body
       (acl_entry
-        argument: (ipv4_address)
-        argument: (ipv4_address))))
+        action: (acl_action)
+        source: (ipv4_address)
+        wildcard: (ipv4_address))))
   (comment)
-  (command_statement
-    name: (word)
-    argument: (word)
-    argument: (word)
-    argument: (word)
-    argument: (number))
+  (acl_option_statement
+    option: (acl_option)
+    option: (word)
+    option: (number))
   (comment)
   (access_list_block
+    family: (address_family)
     name: (word)
     body: (access_list_body
       (acl_entry
         sequence: (number)
-        argument: (word)
-        argument: (ipv6_prefix)
-        argument: (word))
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          prefix: (ipv6_prefix))
+        destination: (acl_endpoint
+          (acl_any)))
       (acl_entry
-        argument: (word)
-        argument: (word)
-        argument: (word)
-        argument: (word))))
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          (acl_any))
+        destination: (acl_endpoint
+          (acl_any))
+        option: (word))))
   (comment)
   (numbered_acl_statement
     name: (number)
     text: (free_text))
   (numbered_acl_statement
     name: (number)
-    argument: (ipv4_address)
-    argument: (ipv4_address)
-    argument: (word))
+    action: (acl_action)
+    source: (ipv4_address)
+    wildcard: (ipv4_address)
+    option: (word))
   (comment)
   (object_group_block
     type: (word)
     name: (word)
+    body: (object_body
+      (network_object_statement
+        host: (ipv4_address))
+      (network_object_statement
+        address: (ipv4_address)
+        mask: (ipv4_address))))
+  (comment))
+
+==============================
+Security: AAA, TACACS+ Servers, and Crypto Blocks
+==============================
+aaa new-model
+aaa group server tacacs+ tacacs_login
+ server name tacacs1
+ ip tacacs source-interface Loopback0
+!
+aaa authentication login default local group tacacs+
+aaa authorization exec default group tacacs+ local
+aaa accounting exec default start-stop group tacacs+
+aaa session-id common
+!
+tacacs server tacacs1
+ address ipv4 10.20.0.30
+ key 7 SECRET
+!
+crypto pki trustpoint WP1-CA
+ enrollment mode ra
+ fqdn host.domain
+!
+crypto isakmp policy 1
+ encr aes
+!
+
+---
+
+(config_file
+  (aaa_statement
+    kind: (aaa_kind))
+  (aaa_statement
+    kind: (aaa_kind)
+    protocol: (word)
+    name: (word)
+    body: (aaa_group_body
+      (aaa_server_name_statement
+        name: (word))
+      (aaa_source_interface_statement
+        family: (address_family)
+        protocol: (aaa_protocol)
+        interface: (interface_name))))
+  (comment)
+  (aaa_statement
+    kind: (aaa_kind)
+    service: (word)
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (aaa_statement
+    kind: (aaa_kind)
+    service: (word)
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (aaa_statement
+    kind: (aaa_kind)
+    service: (word)
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (aaa_statement
+    kind: (word)
+    option: (word))
+  (comment)
+  (tacacs_server_block
+    name: (word)
+    body: (tacacs_server_body
+      (tacacs_address_statement
+        family: (address_family)
+        address: (ipv4_address))
+      (tacacs_key_statement
+        encryption: (number)
+        value: (word))))
+  (comment)
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (word)
+    body: (crypto_body
+      (pki_enrollment_statement
+        kind: (word)
+        option: (word))
+      (command_statement
+        name: (word)
+        argument: (word))))
+  (comment)
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    policy: (number)
+    body: (crypto_body
+      (crypto_encryption_statement
+        algorithm: (word))))
+  (comment))
+
+==============================
+Security: ASA Object Blocks
+==============================
+object network WEB_SRV
+ host 172.16.50.10
+!
+
+---
+
+(config_file
+  (object_block
+    type: (word)
+    name: (word)
+    body: (object_body
+      (object_host_statement
+        address: (ipv4_address))))
+  (comment))
+
+==============================
+Security: Crypto Policy Body (Encryption, Hash, DH Group, Auth, Lifetime)
+==============================
+crypto ikev2 policy 10
+ encryption aes-256
+ integrity sha256
+ group 14
+ authentication pre-share
+ lifetime seconds 86400
+!
+crypto ipsec transform-set STRONG esp-aes 256 esp-sha256-hmac
+ mode tunnel
+!
+
+---
+
+(config_file
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    policy: (number)
+    body: (crypto_body
+      (crypto_encryption_statement
+        algorithm: (word))
+      (crypto_hash_statement
+        algorithm: (word))
+      (crypto_group_statement
+        group: (number))
+      (crypto_authentication_statement
+        method: (word))
+      (crypto_lifetime_statement
+        option: (word)
+        option: (number))))
+  (comment)
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    name: (word)
+    option: (word)
+    option: (number)
+    option: (word)
+    body: (crypto_body
+      (crypto_mode_statement
+        mode: (word))))
+  (comment))
+
+==============================
+Security: Extended ACL Port Operators, Object-Groups, and Key Chains
+==============================
+ip access-list extended EDGE_IN
+ 10 remark Allow HTTPS and ephemeral range
+ 20 permit tcp object-group OG_CORP range 1024 65535 host 198.51.100.10 eq 443
+ 30 deny udp any neq 53 any gt 1023 log
+!
+key chain OSPF_AUTH
+ key 1
+  key-string 7 0123456789ABCDEF
+!
+
+---
+
+(config_file
+  (access_list_block
+    family: (address_family)
+    type: (acl_type)
+    name: (word)
+    body: (access_list_body
+      (acl_remark
+        sequence: (number)
+        text: (free_text))
+      (acl_entry
+        sequence: (number)
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          group: (word))
+        source_port: (acl_port_spec
+          operator: (acl_port_operator)
+          start: (number)
+          end: (number))
+        destination: (acl_endpoint
+          host: (ipv4_address))
+        destination_port: (acl_port_spec
+          operator: (acl_port_operator)
+          port: (number)))
+      (acl_entry
+        sequence: (number)
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          (acl_any))
+        source_port: (acl_port_spec
+          operator: (acl_port_operator)
+          port: (number))
+        destination: (acl_endpoint
+          (acl_any))
+        destination_port: (acl_port_spec
+          operator: (acl_port_operator)
+          port: (number))
+        option: (word))))
+  (comment)
+  (key_chain_block
+    name: (word)
+    body: (key_chain_body
+      (key_block
+        id: (number)
+        body: (key_body
+          (key_string_statement
+            encryption: (number)
+            value: (word))))))
+  (comment))
+
+==============================
+Security: IOS-XE ZBFW, Tunnel, Crypto Map/Profile, BFD Template, and Device Tracking
+==============================
+bfd-template single-hop BFD_FAST
+ interval min-tx 100
+device-tracking policy BASIC_POLICY
+ limit address-count 4
+zone security INSIDE
+zone-pair security ZP_IN_OUT source INSIDE destination OUTSIDE
+ service-policy type inspect PM_IN_OUT
+policy-map type inspect PM_IN_OUT
+ class type inspect CM_WEB
+  inspect
+crypto ikev2 policy IKEV2_POL
+ match fvrf any
+ proposal IKEV2_PROP
+crypto ipsec transform-set TS_AES esp-aes 256
+ mode tunnel
+crypto map CMAP_WAN 10 ipsec-isakmp
+ set peer 203.0.113.10
+ match address 100
+interface Tunnel100
+ ip mtu 1400
+ tunnel source GigabitEthernet0/0/0
+ zone-member security OUTSIDE
+ access-session port-control auto
+ dot1x pae authenticator
+ crypto map CMAP_WAN
+!
+
+---
+
+(config_file
+  (bfd_template_block
+    option: (word)
+    option: (word)
     body: (block
       (command_statement
         name: (word)
         argument: (word)
-        argument: (ipv4_address))
+        argument: (number))))
+  (device_tracking_block
+    option: (word)
+    option: (word)
+    body: (block
       (command_statement
         name: (word)
-        argument: (ipv4_address)
-        argument: (ipv4_address))))
+        argument: (word)
+        argument: (number))))
+  (zone_block
+    type: (word)
+    name: (word))
+  (zone_pair_block
+    type: (word)
+    name: (word)
+    source: (word)
+    destination: (word)
+    body: (mgmt_body
+      (service_policy_statement
+        type: (word)
+        policy: (word))))
+  (policy_map_block
+    name: (word)
+    option: (word)
+    option: (word)
+    body: (policy_map_body
+      (policy_class_block
+        name: (word)
+        option: (word)
+        option: (word)
+        body: (policy_class_body
+          (zbfw_action_statement
+            action: (zbfw_action))))))
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    policy: (word)
+    body: (crypto_body
+      (match_statement
+        argument: (word)
+        argument: (word))
+      (crypto_proposal_statement
+        name: (word))))
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    name: (word)
+    option: (word)
+    option: (number)
+    body: (crypto_body
+      (crypto_mode_statement
+        mode: (word))))
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (number)
+    option: (word)
+    body: (crypto_body
+      (set_statement
+        argument: (word)
+        argument: (ipv4_address))
+      (match_statement
+        argument: (word)
+        argument: (number))))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ip_mtu_statement
+        size: (number))
+      (tunnel_statement
+        source: (interface_name))
+      (zone_member_statement
+        type: (word)
+        zone: (word))
+      (access_session_statement
+        option: (word)
+        option: (word))
+      (dot1x_statement
+        option: (word)
+        option: (word))
+      (iface_crypto_statement
+        map: (word))))
+  (comment))
+
+==============================
+Security: Audit Extensions (PKI, RADIUS, ZBFW Actions, ASA VPN, Object Entries, CoPP, Archive, vstack)
+==============================
+no vstack
+radius server RAD_PRIMARY
+ address ipv4 10.20.0.40 auth-port 1812
+ key 7 RADSECRET
+!
+radius-server host 10.20.0.41 key 7 LEGACYKEY
+!
+control-plane
+ service-policy input COPP_POLICY
+!
+archive
+ log config
+  logging enable
+  hidekeys
+ path ftp://10.20.0.50/backups/$h-
+!
+crypto pki trustpoint CORP-CA
+ enrollment url http://ca.corp.local/certsrv/mscep/mscep.dll
+ revocation-check none
+!
+crypto ikev2 keyring KR_SITE
+ peer BRANCH-02
+  address 203.0.113.20
+  pre-shared-key local 6 HASHEDKEY
+!
+crypto ikev2 profile PROF_SITE
+ keyring local KR_SITE
+!
+tunnel-group 203.0.113.20 general-attributes
+ default-group-policy GP_SITE
+!
+group-policy GP_SITE attributes
+ vpn-tunnel-protocol ikev2
+!
+object-group network OG_MIXED
+ 10 host 10.0.0.50
+ 20 10.0.0.0/24
+ 10.10.0.0 255.255.0.0
+!
+object-group service OG_PORTS
+ tcp eq 22
+ udp range 1000 2000
+!
+zone-pair security ZP_CORP_WAN source CORP destination WAN
+ service-policy type inspect PM_CORP_WAN
+!
+policy-map type inspect PM_CORP_WAN
+ class type inspect CM_WEB
+  inspect
+ class class-default
+  drop log
+!
+
+---
+
+(config_file
+  (vstack_statement
+    modifier: (modifier))
+  (radius_server_block
+    name: (word)
+    body: (tacacs_server_body
+      (tacacs_address_statement
+        family: (address_family)
+        address: (ipv4_address)
+        option: (word)
+        option: (number))
+      (tacacs_key_statement
+        encryption: (number)
+        value: (word))))
+  (comment)
+  (radius_server_statement
+    option: (word)
+    option: (ipv4_address)
+    option: (word)
+    option: (number)
+    option: (word))
+  (comment)
+  (control_plane_block
+    body: (mgmt_body
+      (service_policy_statement
+        direction: (word)
+        policy: (word))))
+  (comment)
+  (archive_block
+    body: (mgmt_body
+      (archive_log_block
+        option: (word)
+        body: (mgmt_body
+          (logging_statement
+            option: (word))
+          (archive_hidekeys_statement)))
+      (archive_path_statement
+        url: (word))))
+  (comment)
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (word)
+    body: (crypto_body
+      (pki_enrollment_statement
+        kind: (word)
+        option: (word))
+      (pki_revocation_statement
+        method: (word))))
+  (comment)
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (word)
+    body: (crypto_body
+      (crypto_peer_block
+        name: (word)
+        body: (crypto_body
+          (crypto_address_statement
+            address: (ipv4_address))
+          (crypto_psk_statement
+            side: (crypto_side)
+            encryption: (number)
+            value: (word))))))
+  (comment)
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (word)
+    body: (crypto_body
+      (crypto_keyring_statement
+        side: (crypto_side)
+        name: (word))))
+  (comment)
+  (tunnel_group_block
+    name: (ipv4_address)
+    option: (word)
+    body: (crypto_body
+      (default_group_policy_statement
+        policy: (word))))
+  (comment)
+  (group_policy_block
+    name: (word)
+    option: (word)
+    body: (crypto_body
+      (vpn_tunnel_protocol_statement
+        protocol: (word))))
+  (comment)
+  (object_group_block
+    type: (word)
+    name: (word)
+    body: (object_body
+      (object_entry_statement
+        sequence: (number)
+        host: (ipv4_address))
+      (object_entry_statement
+        sequence: (number)
+        prefix: (ipv4_prefix))
+      (object_entry_statement
+        address: (ipv4_address)
+        mask: (ipv4_address))))
+  (comment)
+  (object_group_block
+    type: (word)
+    name: (word)
+    body: (object_body
+      (object_entry_statement
+        protocol: (acl_protocol)
+        port: (acl_port_spec
+          operator: (acl_port_operator)
+          port: (number)))
+      (object_entry_statement
+        protocol: (acl_protocol)
+        port: (acl_port_spec
+          operator: (acl_port_operator)
+          start: (number)
+          end: (number)))))
+  (comment)
+  (zone_pair_block
+    type: (word)
+    name: (word)
+    source: (word)
+    destination: (word)
+    body: (mgmt_body
+      (service_policy_statement
+        type: (word)
+        policy: (word))))
+  (comment)
+  (policy_map_block
+    name: (word)
+    option: (word)
+    option: (word)
+    body: (policy_map_body
+      (policy_class_block
+        name: (word)
+        option: (word)
+        option: (word)
+        body: (policy_class_body
+          (zbfw_action_statement
+            action: (zbfw_action))))
+      (policy_class_block
+        name: (word)
+        body: (policy_class_body
+          (zbfw_action_statement
+            action: (zbfw_action)
+            option: (word))))))
   (comment))

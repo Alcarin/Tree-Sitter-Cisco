@@ -70,18 +70,14 @@ function kw(canonical, ...aliases) {
 }
 
 /**
- * Returns a Tree-sitter choice matching `$.word` or any registered keyword
- * EXCEPT those in `excludedCanonicals`. Keeps LR(1) dispatch 100% conflict-free.
+ * Returns `$.word`. Because `word: $ => $.word` is configured in `grammar.js`,
+ * Tree-sitter's context-sensitive lexer (`ts_lex_keywords`) automatically matches
+ * registered keywords ONLY in states where those keywords are valid lookaheads,
+ * and falls back to `$.word` everywhere else — keeping LR(1) dispatch 100%
+ * conflict-free without duplicating 380+ keyword alternatives into every state.
  */
-function wordExcluding($, excludedCanonicals = []) {
-  const excluded = new Set(excludedCanonicals);
-  const alts = [$.word];
-  for (const [ruleName, { canonical }] of keywordDefs.entries()) {
-    if (!excluded.has(canonical)) {
-      alts.push(alias($[ruleName], $.word));
-    }
-  }
-  return choice(...alts);
+function wordExcluding($, _excludedCanonicals = []) {
+  return $.word;
 }
 
 /**

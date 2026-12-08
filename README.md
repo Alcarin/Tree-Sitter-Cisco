@@ -14,14 +14,14 @@ Cisco CLI spans thousands of commands across multiple operating systems and soft
 
 1. **Universal Indentation Structure (Zero-Error Foundation)**:
    - Every unmapped Cisco command or nested section (e.g., `aaa group server`, `flow record`, `key chain` → `key`, `archive` → `log config`, `crypto pki trustpoint`, `pvc 0/38`) is parsed into a structured `command_statement` with optional `modifier` (`no` / `default`), `name`, typed `argument` nodes, and arbitrary-depth indented `body: (block)`.
-   - Handles real-world Cisco quirks cleanly: `!` top-level and indented comments, multi-line `banner` delimiters (`^C`, `%`, `#`, ETX), trailing spaces, and files ending at EOF without a trailing newline.
+   - Handles real-world Cisco quirks cleanly: `!` and IOS-XR `#` top-level/indented comments, multi-line `banner` delimiters (`^C`, `%`, `#`, ETX) as well as ASA single-line un-delimited banners, trailing spaces, and files ending at EOF without a trailing newline.
 2. **Semantic Core**:
-   - High-value networking constructs get dedicated AST nodes and named fields for topology discovery, network automation, diffing, and IDE tooling:
-     - **System**: `version_statement`, `hostname_statement`, `banner_block`, `username_statement`, `vrf_block`, `line_block`
-     - **Interfaces**: `interface_block` (`description_statement`, `ip_address_statement`, `ipv6_address_statement`, `ip_access_group_statement`, `vrf_forwarding_statement`, `shutdown_statement`, `switchport_statement`, `channel_group_statement`, `standby_statement`, `mtu_statement`, `bandwidth_statement`, `speed_statement`, `duplex_statement`)
-     - **Routing**: `router_block` (BGP, OSPF, EIGRP, IS-IS, RIP), `address_family_block`, `neighbor_statement`, `network_statement`, `redistribute_statement`, `static_route_statement`, `route_map_block`
-     - **Security**: `access_list_block` (named IPv4 & IPv6), `numbered_acl_statement`, `acl_entry`, `acl_remark`, `object_group_block`
-     - **Switching & QoS**: `vlan_block`, `class_map_block`, `policy_map_block`, `policy_class_block`
+   - High-value networking constructs get dedicated AST nodes and named fields for topology discovery, security auditing, network automation, diffing, and IDE tooling (~91% all-level semantic coverage across multi-dialect fixtures):
+     - **System**: `version_statement` (incl. `ASA Version`), `hostname_statement` (incl. NX-OS `switchname`), `banner_block`, `username_statement`, `vrf_block` (`vrf_body`), `ntp_statement` (`ntp_body`), `line_block` (`line_body`), `evpn_block`, `track_block`, `ip_sla_block`, `failover_statement`, `role_block`, `telemetry_block`
+     - **Interfaces**: `interface_block` (`description_statement`, `ip_address_statement`, `ipv4_address_statement`, `ipv6_address_statement`, `ip_access_group_statement`, `vrf_forwarding_statement`, `shutdown_statement`, `switchport_statement`, `channel_group_statement`, `standby_statement`, `hsrp_block`, `tunnel_statement`, `member_vni_statement`, `zone_member_statement`, `mtu_statement`, `bandwidth_statement`, `speed_statement`, `duplex_statement`)
+     - **Routing**: `router_block` (BGP, OSPF, EIGRP, IS-IS, RIP, static), `address_family_block`, `area_statement`, `neighbor_statement`, `network_statement`, `redistribute_statement`, `static_route_statement`, `xr_static_route_statement`, `asa_route_statement`, `route_map_block`, `route_policy_block` (`route_policy_body` RPL), `rpl_set_block` (`rpl_set_body`), `mpls_block`, `l2vpn_block`
+     - **Security**: `access_list_block` (IPv4, IPv6, NX-OS, IOS-XR, MAC), `numbered_acl_statement`, `acl_entry`, `acl_remark`, `object_block` & `object_group_block` (`object_body`), `crypto_block` (`crypto_body` incl. `pre-shared-key`), `nat_statement`, `zone_block`, `zone_pair_block`
+     - **Switching & QoS**: `vlan_block` (`vlan_body` incl. `vn-segment`), `vpc_domain_block`, `class_map_block` (`class_map_body`), `policy_map_block` (`policy_map_body`), `policy_class_block`
 
 > **Scope note (Configurations vs. `show` outputs):**
 > `tree-sitter-cisco` focuses strictly on **device configurations**. For tabular operational command outputs (`show interfaces`, `show ip bgp summary`, `show cdp neighbors`, etc.), pair `tree-sitter-cisco` with a report/template parser such as **TextFSM / `ntc-templates`** or **TTP**, or structured device APIs (NETCONF/RESTCONF/gNMI).
@@ -112,11 +112,13 @@ Parsed AST:
 ### Common Commands
 
 ```bash
-npm install          # Install dependencies (includes tree-sitter-cli)
-npm run generate     # Regenerate src/parser.c from grammar.js
-npm test             # Run all corpus tests
-npm run smoke        # Parse the 592-line real router fixture (must exit 0)
-npm run sync-metadata # Sync version & metadata from tree-sitter.json to all bindings
+npm install             # Install dependencies (includes tree-sitter-cli)
+npm run generate        # Regenerate src/parser.c from grammar.js
+npm test                # Run all 39 corpus tests
+npm run smoke           # Parse all 5 multi-dialect fixtures (1,855 lines, must exit 0)
+npm run audit:coverage  # Inspect semantic coverage on a single config file
+npm run audit:batch     # Batch coverage & error audit across dialects/fixtures
+npm run sync-metadata   # Sync version & metadata from tree-sitter.json to all bindings
 ```
 
 For grammar design rules and contribution guidelines, read [CONTRIBUTING_GRAMMAR.md](CONTRIBUTING_GRAMMAR.md).

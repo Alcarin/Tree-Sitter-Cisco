@@ -9,9 +9,12 @@
     "prebuildify": "prebuildify --napi --strip",
     "generate": "node scripts/safe-run.js npx tree-sitter generate",
     "build": "npm run generate",
+    "build:wasm": "node scripts/safe-run.js npx tree-sitter build --wasm",
     "test": "node scripts/safe-run.js npx tree-sitter test",
     "test:update": "node scripts/safe-run.js npx tree-sitter test -u",
-    "smoke": "node scripts/safe-run.js npx tree-sitter parse -q test/fixtures/ios_full_router.cfg",
+    "smoke": "node scripts/safe-run.js npx tree-sitter parse -q test/fixtures/ios_full_router.cfg test/fixtures/iosxe_enterprise_core.cfg test/fixtures/nxos_switch.cfg test/fixtures/iosxr_router.cfg test/fixtures/asa_firewall.cfg",
+    "audit:coverage": "node scripts/audit-coverage.js",
+    "audit:batch": "node scripts/audit-batch.js",
     "sync-metadata": "node scripts/sync-metadata.js"
   },
   "repository": {

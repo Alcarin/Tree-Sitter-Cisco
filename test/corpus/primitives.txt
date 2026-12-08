@@ -44,6 +44,7 @@ Primitives: Words, Numbers, Strings, and No False Interface Matches
 service password-encryption
 logging buffered 16384
 ip port-map user-example port udp 1194 description 'example'
+alias exec showver "show version"
 snmp-server location "Main DC Rack 4"
 ntp server 3.uk.pool.ntp.org minpoll 10
 login local
@@ -51,13 +52,10 @@ login local
 ---
 
 (config_file
-  (command_statement
-    name: (word)
-    argument: (word))
-  (command_statement
-    name: (word)
-    argument: (word)
-    argument: (number))
+  (service_statement
+    name: (word))
+  (logging_statement
+    option: (number))
   (command_statement
     name: (word)
     argument: (word)
@@ -70,13 +68,61 @@ login local
   (command_statement
     name: (word)
     argument: (word)
+    argument: (word)
     argument: (quoted_string))
+  (snmp_server_statement
+    text: (free_text))
+  (ntp_statement
+    kind: (ntp_kind)
+    target: (word)
+    option: (word)
+    option: (number))
+  (login_statement
+    option: (word)))
+
+==============================
+Primitives: IPv6 Variants, MAC Formats, and Multi-Dialect Interfaces
+==============================
+interface MgmtEth0/RP0/CPU0/0
+ ipv6 address fe80::1%Gi0/1 link-local
+!
+interface Bundle-Ether1.200
+ ipv6 address ::FFFF:192.0.2.1/96
+!
+mac-address-table static aaaa.bbbb.cccc vlan 10 interface GigabitEthernet1/0/1
+mac-address-table static 00:11:22:33:44:55 vlan 20 interface Ethernet1/1
+!
+
+---
+
+(config_file
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ipv6_address_statement
+        address: (ipv6_address)
+        option: (word))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ipv6_address_statement
+        address: (ipv6_prefix))))
+  (comment)
   (command_statement
     name: (word)
     argument: (word)
+    argument: (mac_address)
     argument: (word)
+    argument: (number)
     argument: (word)
-    argument: (number))
+    argument: (interface_name))
   (command_statement
     name: (word)
-    argument: (word)))
+    argument: (word)
+    argument: (mac_address)
+    argument: (word)
+    argument: (number)
+    argument: (word)
+    argument: (interface_name))
+  (comment))

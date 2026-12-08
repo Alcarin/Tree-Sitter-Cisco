@@ -17,35 +17,26 @@ archive
 
 (config_file
   (comment)
-  (command_statement
+  (key_chain_block
     name: (word)
-    argument: (word)
-    argument: (word)
-    body: (block
-      (command_statement
-        name: (word)
-        argument: (number)
-        body: (block
-          (command_statement
-            name: (word)
-            argument: (number)
-            argument: (word))))))
+    body: (key_chain_body
+      (key_block
+        id: (number)
+        body: (key_body
+          (key_string_statement
+            encryption: (number)
+            value: (word))))))
   (comment)
-  (command_statement
-    name: (word)
-    body: (block
-      (command_statement
-        name: (word)
-        argument: (word)
-        body: (block
-          (command_statement
-            name: (word)
-            argument: (word))
-          (command_statement
-            name: (word))))
-      (command_statement
-        name: (word)
-        argument: (word))))
+  (archive_block
+    body: (mgmt_body
+      (archive_log_block
+        option: (word)
+        body: (mgmt_body
+          (logging_statement
+            option: (word))
+          (archive_hidekeys_statement)))
+      (archive_path_statement
+        url: (word))))
   (comment))
 
 ==============================
@@ -59,18 +50,13 @@ end
 ---
 
 (config_file
-  (command_statement
+  (service_statement
     modifier: (modifier)
-    name: (word)
-    argument: (word))
-  (command_statement
+    name: (word))
+  (ip_http_statement
     modifier: (modifier)
-    name: (word)
-    argument: (word)
-    argument: (word))
-  (command_statement
-    name: (word)
-    argument: (word)
-    argument: (number))
-  (command_statement
-    name: (word)))
+    feature: (http_feature))
+  (enable_statement
+    kind: (auth_type)
+    encryption: (number))
+  (end_statement))

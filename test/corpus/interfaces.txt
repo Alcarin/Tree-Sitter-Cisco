@@ -47,12 +47,12 @@ interface ATM0/0/0.38 point-to-point
       (ipv6_address_statement
         address: (ipv6_prefix))
       (ip_access_group_statement
+        family: (address_family)
         acl: (word)
         direction: (word))
       (standby_statement
         group: (number)
-        option: (word)
-        option: (ipv4_address))
+        vip: (ipv4_address))
       (mtu_statement
         size: (number))
       (bandwidth_statement
@@ -61,10 +61,10 @@ interface ATM0/0/0.38 point-to-point
         speed: (word))
       (duplex_statement
         mode: (word))
-      (command_statement
+      (ip_icmp_feature_statement
         modifier: (modifier)
-        name: (word)
-        argument: (word))
+        family: (address_family)
+        feature: (icmp_feature))
       (shutdown_statement
         modifier: (modifier))))
   (comment)
@@ -92,15 +92,23 @@ interface ATM0/0/0.38 point-to-point
   (comment))
 
 ==============================
-Interfaces: L2 Switchport, Channel-Group, and Abbreviations
+Interfaces: L2 Switchport, Encapsulation, NAT, IPv6 Filter, and Abbreviations
 ==============================
 int FastEthernet0/1
  desc Access Port
  sw mode access
  switchport access vlan 10
+ switchport voice vlan 20
  switchport trunk allowed vlan 10,20,30-40
+ switchport trunk allowed vlan add 50-60
+ switchport trunk native vlan 99
+ encapsulation dot1Q 100 native
+ ip nat inside
+ ipv6 traffic-filter INBOUND6 in
  channel-group 1 mode active
  no ip addr
+!
+ip nat inside source list NAT-LIST interface Dialer1 overload
 !
 
 ---
@@ -112,21 +120,397 @@ int FastEthernet0/1
       (description_statement
         text: (free_text))
       (switchport_statement
-        option: (word)
-        option: (word))
+        mode: (word))
       (switchport_statement
-        option: (word)
-        option: (word)
-        option: (number))
+        vlan: (number))
       (switchport_statement
-        option: (word)
-        option: (word)
-        option: (word)
+        vlan: (number))
+      (switchport_statement
+        vlans: (vlan_list
+          (number)
+          (number)
+          (vlan_range
+            start: (number)
+            end: (number))))
+      (switchport_statement
+        action: (trunk_vlan_action)
+        vlans: (vlan_list
+          (vlan_range
+            start: (number)
+            end: (number))))
+      (switchport_statement
+        vlan: (number))
+      (encapsulation_statement
+        type: (word)
+        vlan: (number)
         option: (word))
+      (ip_nat_statement
+        direction: (nat_direction))
+      (ipv6_traffic_filter_statement
+        acl: (word)
+        direction: (word))
       (channel_group_statement
         group: (number)
         option: (word)
         option: (word))
       (ip_address_statement
         modifier: (modifier))))
+  (comment)
+  (ip_nat_statement
+    direction: (nat_direction)
+    acl: (word)
+    option: (word)
+    option: (interface_name)
+    option: (word))
+  (comment))
+
+==============================
+Interfaces: OSPF, Helper-Address, Service-Policy, Spanning-Tree, and vPC
+==============================
+interface Vlan10
+ ip helper-address 10.0.0.50
+ ip ospf 1 area 0
+ service-policy input QOS_IN
+ spanning-tree portfast
+ vpc 10
+!
+
+---
+
+(config_file
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ip_helper_address_statement
+        address: (ipv4_address))
+      (ip_ospf_statement
+        process: (number)
+        area: (number))
+      (service_policy_statement
+        direction: (word)
+        policy: (word))
+      (spanning_tree_statement
+        option: (word))
+      (vpc_statement
+        id: (number))))
+  (comment))
+
+==============================
+Interfaces: Security Hardening (ICMP, uRPF, DHCP/ARP, CDP, Storm-Control)
+==============================
+no cdp run
+interface GigabitEthernet0/1
+ no ip redirects
+ no ip unreachables
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip dhcp snooping trust
+ ip arp inspection trust
+ no cdp enable
+ storm-control broadcast level 20.00
+!
+
+---
+
+(config_file
+  (cdp_statement
+    modifier: (modifier)
+    option: (word))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ip_icmp_feature_statement
+        modifier: (modifier)
+        family: (address_family)
+        feature: (icmp_feature))
+      (ip_icmp_feature_statement
+        modifier: (modifier)
+        family: (address_family)
+        feature: (icmp_feature))
+      (ip_icmp_feature_statement
+        modifier: (modifier)
+        family: (address_family)
+        feature: (icmp_feature))
+      (ip_verify_statement
+        family: (address_family)
+        option: (word)
+        option: (word)
+        option: (word)
+        option: (word))
+      (ip_l2_security_statement
+        feature: (l2_security_feature)
+        option: (word))
+      (ip_l2_security_statement
+        feature: (l2_security_feature)
+        option: (word))
+      (cdp_statement
+        modifier: (modifier)
+        option: (word))
+      (storm_control_statement
+        traffic: (word)
+        option: (word)
+        option: (word))))
+  (comment))
+
+==============================
+Interfaces: Switchport Trunk Actions, Voice VLAN, Helper VRF, and HSRP Track
+==============================
+interface GigabitEthernet1/0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan add 10,20-30
+ switchport trunk allowed vlan remove 25
+ switchport trunk allowed vlan all
+ switchport voice vlan 20
+!
+interface Vlan10
+ ip helper-address vrf MGMT 10.0.0.50
+ standby 10 ip 10.10.10.1
+ standby 10 track 1 decrement 20
+!
+
+---
+
+(config_file
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (switchport_statement
+        mode: (word))
+      (switchport_statement
+        vlan: (number))
+      (switchport_statement
+        action: (trunk_vlan_action)
+        vlans: (vlan_list
+          (number)
+          (vlan_range
+            start: (number)
+            end: (number))))
+      (switchport_statement
+        action: (trunk_vlan_action)
+        vlans: (vlan_list
+          (number)))
+      (switchport_statement
+        action: (trunk_vlan_action))
+      (switchport_statement
+        vlan: (number))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ip_helper_address_statement
+        vrf: (word)
+        address: (ipv4_address))
+      (standby_statement
+        group: (number)
+        vip: (ipv4_address))
+      (standby_statement
+        group: (number)
+        option: (word)
+        option: (number)
+        option: (word)
+        option: (number))))
+  (comment))
+
+==============================
+Interfaces: Network RE Extensions (Static NAT, Tunnels, FHRP/VRRP, Port-Security, VXLAN, L2VPN, Flow, SLA)
+==============================
+ip nat inside source static tcp 10.10.1.20 443 interface GigabitEthernet0/0 443
+ip nat pool WAN_POOL 198.51.100.10 198.51.100.20 netmask 255.255.255.0
+interface Tunnel0
+ tunnel source Loopback0
+ tunnel destination 203.0.113.10
+ tunnel mode gre ip
+ tunnel vrf WAN
+ tunnel protection ipsec profile IPSEC_PROF
+!
+interface GigabitEthernet0/1
+ switchport port-security maximum 2
+ standby 10 ip 10.10.1.254
+ standby 10 priority 110
+ vrrp 20 ip 10.10.2.254
+ vrrp 20 priority 120
+!
+interface Vlan10
+ hsrp 10
+  ip 10.10.10.1
+  priority 110
+!
+interface nve1
+ host-reachability protocol bgp
+ member vni 10010
+  mcast-group 239.1.1.10
+!
+vpc domain 10
+ peer-keepalive destination 192.168.100.2 source 192.168.100.1 vrf management
+!
+flow exporter SIEM_EXP
+ destination 10.20.0.100
+ transport udp 2055
+ source Loopback0
+!
+ip sla 1
+ icmp-echo 198.51.100.1 source-interface GigabitEthernet0/0
+ frequency 10
+!
+router bgp 65001
+ neighbor 10.0.0.2 update-source Loopback0
+ neighbor 10.0.0.2 password 7 BGPPASS
+ neighbor 10.0.0.2 route-map EXPORT out
+ neighbor 10.0.0.2 prefix-list PL_IN in
+ address-family l2vpn evpn
+  advertise l2vpn evpn
+!
+l2vpn
+ xconnect group CUST_L2
+  p2p PW_200
+   interface Bundle-Ether1.200
+!
+
+---
+
+(config_file
+  (ip_nat_statement
+    direction: (nat_direction)
+    type: (nat_type)
+    protocol: (acl_protocol)
+    local_ip: (ipv4_address)
+    option: (number)
+    option: (word)
+    option: (interface_name)
+    option: (number))
+  (ip_nat_statement
+    pool: (word)
+    option: (ipv4_address)
+    option: (ipv4_address)
+    option: (word)
+    option: (ipv4_address))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (tunnel_statement
+        source: (interface_name))
+      (tunnel_statement
+        destination: (ipv4_address))
+      (tunnel_statement
+        mode: (word)
+        option: (word))
+      (tunnel_statement
+        vrf: (word))
+      (tunnel_statement
+        protection: (word)
+        option: (word)
+        option: (word))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (switchport_statement
+        feature: (switchport_feature)
+        option: (word)
+        option: (number))
+      (standby_statement
+        group: (number)
+        vip: (ipv4_address))
+      (standby_statement
+        group: (number)
+        priority: (number))
+      (vrrp_statement
+        group: (number)
+        vip: (ipv4_address))
+      (vrrp_statement
+        group: (number)
+        priority: (number))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (hsrp_block
+        group: (number)
+        body: (ha_overlay_body
+          (hsrp_ip_statement
+            vip: (ipv4_address))
+          (hsrp_priority_statement
+            priority: (number))))))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (host_reachability_statement
+        option: (word)
+        option: (word))
+      (member_vni_statement
+        vni: (number)
+        body: (ha_overlay_body
+          (mcast_group_statement
+            group: (ipv4_address))))))
+  (comment)
+  (vpc_domain_block
+    id: (number)
+    body: (ha_overlay_body
+      (vpc_peer_keepalive_statement
+        destination: (ipv4_address)
+        option: (word)
+        option: (ipv4_address)
+        option: (word)
+        option: (word))))
+  (comment)
+  (flow_block
+    kind: (word)
+    name: (word)
+    body: (mgmt_body
+      (flow_destination_statement
+        destination: (ipv4_address))
+      (flow_transport_statement
+        protocol: (word)
+        port: (number))
+      (flow_source_statement
+        interface: (interface_name))))
+  (comment)
+  (ip_sla_block
+    option: (number)
+    body: (mgmt_body
+      (sla_icmp_echo_statement
+        target: (ipv4_address)
+        interface: (interface_name))
+      (sla_frequency_statement
+        seconds: (number))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (neighbor_statement
+        peer: (ipv4_address)
+        interface: (interface_name))
+      (neighbor_statement
+        peer: (ipv4_address)
+        encryption: (number)
+        value: (word))
+      (neighbor_statement
+        peer: (ipv4_address)
+        route_map: (word)
+        direction: (word))
+      (neighbor_statement
+        peer: (ipv4_address)
+        prefix_list: (word)
+        direction: (word))
+      (address_family_block
+        family: (word)
+        option: (word)
+        body: (router_body
+          (advertise_statement
+            option: (word)
+            option: (word))))))
+  (comment)
+  (l2vpn_block
+    body: (router_body
+      (xconnect_group_block
+        name: (word)
+        body: (router_body
+          (l2vpn_p2p_block
+            name: (word)
+            body: (router_body
+              (router_interface_block
+                interface: (interface_name))))))))
   (comment))

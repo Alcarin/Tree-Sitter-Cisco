@@ -19,7 +19,8 @@ policy-map QOS_OUT
 
 (config_file
   (vlan_block
-    id: (number)
+    id: (vlan_list
+      (number))
     body: (vlan_body
       (vlan_name_statement
         name: (word))))
@@ -27,9 +28,8 @@ policy-map QOS_OUT
   (class_map_block
     argument: (word)
     argument: (word)
-    body: (block
-      (command_statement
-        name: (word)
+    body: (class_map_body
+      (match_statement
         argument: (word)
         argument: (word))))
   (comment)
@@ -40,14 +40,55 @@ policy-map QOS_OUT
         text: (free_text))
       (policy_class_block
         name: (word)
-        body: (block
+        body: (policy_class_body
           (command_statement
             name: (word)
             argument: (word)
             argument: (number))))
       (policy_class_block
         name: (word)
-        body: (block
+        body: (policy_class_body
           (command_statement
             name: (word))))))
+  (comment))
+
+==============================
+Switching: Spanning-Tree and NX-OS vPC Domain
+==============================
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20-30 priority 4096
+vlan 1,10,20-30,100
+vpc domain 10
+ role priority 100
+ peer-gateway
+!
+
+---
+
+(config_file
+  (spanning_tree_statement
+    mode: (word))
+  (spanning_tree_statement
+    vlans: (vlan_list
+      (number)
+      (vlan_range
+        start: (number)
+        end: (number)))
+    option: (word)
+    option: (number))
+  (vlan_block
+    id: (vlan_list
+      (number)
+      (number)
+      (vlan_range
+        start: (number)
+        end: (number))
+      (number)))
+  (vpc_domain_block
+    id: (number)
+    body: (ha_overlay_body
+      (vpc_role_statement
+        priority: (number))
+      (command_statement
+        name: (word))))
   (comment))

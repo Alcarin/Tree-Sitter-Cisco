@@ -43,8 +43,7 @@ route-map EXPORT permit 10
           (neighbor_statement
             peer: (ipv4_address)
             option: (word))))
-      (command_statement
-        name: (word))))
+      (router_exit_statement)))
   (comment)
   (router_block
     protocol: (word)
@@ -56,32 +55,32 @@ route-map EXPORT permit 10
         area: (number))))
   (comment)
   (static_route_statement
+    family: (address_family)
     destination: (ipv4_address)
-    option: (ipv4_address)
-    option: (ipv4_address)
-    option: (number))
+    mask: (ipv4_address)
+    next_hop: (ipv4_address)
+    distance: (number))
   (static_route_statement
+    family: (address_family)
     vrf: (word)
     destination: (ipv4_address)
-    option: (ipv4_address)
-    option: (ipv4_address))
+    mask: (ipv4_address)
+    next_hop: (ipv4_address))
   (static_route_statement
+    family: (address_family)
     destination: (ipv6_prefix)
-    option: (interface_name)
-    option: (number))
+    interface: (interface_name)
+    distance: (number))
   (comment)
   (route_map_block
     name: (word)
+    action: (acl_action)
     sequence: (number)
     body: (route_map_body
       (match_statement
-        argument: (word)
-        argument: (word)
-        argument: (word)
-        argument: (word))
+        prefix_list: (word))
       (set_statement
-        argument: (word)
-        argument: (number))))
+        local_preference: (number))))
   (comment))
 
 ==============================
@@ -113,18 +112,589 @@ router eigrp CORE
         option: (number)
         body: (router_body
           (comment)
-          (command_statement
-            name: (word)
-            argument: (interface_name)
-            body: (block
-              (command_statement
-                modifier: (modifier)
-                name: (word))))
-          (command_statement
-            name: (word))
+          (af_interface_block
+            interface: (interface_name)
+            body: (router_body
+              (passive_interface_statement
+                modifier: (modifier))))
+          (router_exit_statement)
           (network_statement
             prefix: (ipv4_address)
             wildcard: (ipv4_address))))
-      (command_statement
-        name: (word))))
+      (router_exit_statement)))
+  (comment))
+
+==============================
+Routing: Cross-Dialect VRF Body, BGP/OSPF Statements, and Community Lists
+==============================
+ip vrf LEGACY
+ rd 65000:99
+ route-target both 65000:99
+!
+vrf context TENANT_A
+ vni 50001
+ rd auto
+ address-family ipv4 unicast
+  route-target both auto
+ exit-address-family
+!
+ip bgp-community new-format
+ip community-list standard CL_CORP permit 65000:100
+community-list expanded CL_ASA deny _65100:.*_
+route-map RM_CHAIN permit 10
+ match community CL_CORP
+ continue 20
+!
+router ospf 1
+ auto-cost reference-bandwidth 10000
+ area 1 nssa no-summary
+ distribute-list prefix PL_CORP in
+ default-information originate
+!
+router bgp 65101
+ bgp router-id 10.255.255.1
+ distance 20 200 220
+ template peer SPINE
+  remote-as 65100
+  update-source Loopback0
+  timers 3 9
+ neighbor 10.255.0.0
+  remote-as 65100
+  address-family ipv4 unicast
+   send-community both
+   aggregate-address 10.10.0.0/16 summary-only
+   maximum-paths 4
+ vrf TENANT_A
+  rd 65101:10
+!
+
+---
+
+(config_file
+  (vrf_block
+    kind: (word)
+    body: (vrf_body
+      (rd_statement
+        value: (word))
+      (route_target_statement
+        direction: (word)
+        target: (word))))
+  (comment)
+  (vrf_block
+    kind: (word)
+    argument: (word)
+    body: (vrf_body
+      (vni_statement
+        id: (number))
+      (rd_statement
+        value: (word))
+      (vrf_address_family_block
+        family: (word)
+        option: (word)
+        body: (vrf_body
+          (route_target_statement
+            direction: (word)
+            target: (word))))
+      (router_exit_statement)))
+  (comment)
+  (ip_bgp_community_statement
+    option: (word))
+  (community_list_statement
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (community_list_statement
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (route_map_block
+    name: (word)
+    action: (acl_action)
+    sequence: (number)
+    body: (route_map_body
+      (match_statement
+        community: (word))
+      (continue_statement
+        sequence: (number))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (auto_cost_statement
+        option: (word)
+        option: (number))
+      (area_statement
+        area: (number)
+        option: (word)
+        option: (word))
+      (distribute_list_statement
+        option: (word)
+        option: (word)
+        option: (word))
+      (default_information_statement
+        option: (word))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (bgp_statement
+        option: (word)
+        option: (ipv4_address))
+      (distance_statement
+        option: (number)
+        option: (number)
+        option: (number))
+      (router_template_block
+        kind: (word)
+        name: (word)
+        body: (router_body
+          (remote_as_statement
+            asn: (number))
+          (update_source_statement
+            interface: (interface_name))
+          (timers_statement
+            option: (number)
+            option: (number))))
+      (neighbor_statement
+        peer: (ipv4_address)
+        body: (router_body
+          (remote_as_statement
+            asn: (number))
+          (address_family_block
+            family: (word)
+            option: (word)
+            body: (router_body
+              (send_community_statement
+                option: (word))
+              (aggregate_address_statement
+                prefix: (ipv4_prefix)
+                option: (word))
+              (maximum_paths_statement
+                option: (number))))))
+      (router_vrf_block
+        name: (word)
+        body: (router_body
+          (rd_statement
+            value: (word))))))
+  (comment))
+
+==============================
+Routing: Prefix-Lists, Passive-Interface, Router-ID, and IOS-XR Route-Policy
+==============================
+ip prefix-list DEFAULT_ONLY seq 10 permit 0.0.0.0/0 le 24
+ipv6 prefix-list V6_NETS seq 5 permit 2001:db8::/32 ge 48 le 64
+router ospf 10
+ router-id 10.255.255.1
+ passive-interface default
+ no passive-interface GigabitEthernet0/1
+!
+route-policy PASS_ALL
+ pass
+end-policy
+!
+
+---
+
+(config_file
+  (prefix_list_statement
+    family: (address_family)
+    name: (word)
+    sequence: (number)
+    action: (acl_action)
+    prefix: (ipv4_prefix)
+    le: (number))
+  (prefix_list_statement
+    family: (address_family)
+    name: (word)
+    sequence: (number)
+    action: (acl_action)
+    prefix: (ipv6_prefix)
+    ge: (number)
+    le: (number))
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (router_id_statement
+        id: (ipv4_address))
+      (passive_interface_statement
+        interface: (word))
+      (passive_interface_statement
+        modifier: (modifier)
+        interface: (interface_name))))
+  (comment)
+  (route_policy_block
+    name: (word)
+    body: (route_policy_body
+      (rpl_action_statement
+        action: (rpl_action))))
+  (comment))
+
+==============================
+Routing: VRF Static Routes, IPv6 Routes, and BGP Address-Families
+==============================
+ip route vrf MGMT 0.0.0.0 0.0.0.0 192.168.100.1
+ipv6 route ::/0 2001:db8:a000::1
+router bgp 65000
+ neighbor 10.255.255.2 remote-as 65000
+ address-family ipv4
+  network 10.10.0.0 mask 255.255.0.0
+  redistribute ospf 1
+  neighbor 10.255.255.2 activate
+ exit-address-family
+!
+
+---
+
+(config_file
+  (static_route_statement
+    family: (address_family)
+    vrf: (word)
+    destination: (ipv4_address)
+    mask: (ipv4_address)
+    next_hop: (ipv4_address))
+  (static_route_statement
+    family: (address_family)
+    destination: (ipv6_prefix)
+    next_hop: (ipv6_address))
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (neighbor_statement
+        peer: (ipv4_address)
+        remote_as: (number))
+      (address_family_block
+        family: (word)
+        body: (router_body
+          (network_statement
+            prefix: (ipv4_address)
+            mask: (ipv4_address))
+          (redistribute_statement
+            protocol: (word)
+            option: (number))
+          (neighbor_statement
+            peer: (ipv4_address)
+            option: (word))))
+      (router_exit_statement)))
+  (comment))
+
+==============================
+Routing: Cross-Dialect VRF Body, BGP/OSPF Statements, and Community Lists
+==============================
+ip vrf LEGACY
+ rd 65000:99
+ route-target both 65000:99
+!
+vrf context TENANT_A
+ vni 50001
+ rd auto
+ address-family ipv4 unicast
+  route-target both auto
+ exit-address-family
+!
+ip bgp-community new-format
+ip community-list standard CL_CORP permit 65000:100
+community-list expanded CL_ASA deny _65100:.*_
+route-map RM_CHAIN permit 10
+ match community CL_CORP
+ continue 20
+!
+router ospf 1
+ auto-cost reference-bandwidth 10000
+ area 1 nssa no-summary
+ distribute-list prefix PL_CORP in
+ default-information originate
+!
+router bgp 65101
+ bgp router-id 10.255.255.1
+ distance 20 200 220
+ template peer SPINE
+  remote-as 65100
+  update-source Loopback0
+  timers 3 9
+ neighbor 10.255.0.0
+  remote-as 65100
+  address-family ipv4 unicast
+   send-community both
+   aggregate-address 10.10.0.0/16 summary-only
+   maximum-paths 4
+ vrf TENANT_A
+  rd 65101:10
+!
+
+---
+
+(config_file
+  (vrf_block
+    kind: (word)
+    body: (vrf_body
+      (rd_statement
+        value: (word))
+      (route_target_statement
+        direction: (word)
+        target: (word))))
+  (comment)
+  (vrf_block
+    kind: (word)
+    argument: (word)
+    body: (vrf_body
+      (vni_statement
+        id: (number))
+      (rd_statement
+        value: (word))
+      (vrf_address_family_block
+        family: (word)
+        option: (word)
+        body: (vrf_body
+          (route_target_statement
+            direction: (word)
+            target: (word))))
+      (router_exit_statement)))
+  (comment)
+  (ip_bgp_community_statement
+    option: (word))
+  (community_list_statement
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (community_list_statement
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (route_map_block
+    name: (word)
+    action: (acl_action)
+    sequence: (number)
+    body: (route_map_body
+      (match_statement
+        community: (word))
+      (continue_statement
+        sequence: (number))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (auto_cost_statement
+        option: (word)
+        option: (number))
+      (area_statement
+        area: (number)
+        option: (word)
+        option: (word))
+      (distribute_list_statement
+        option: (word)
+        option: (word)
+        option: (word))
+      (default_information_statement
+        option: (word))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (bgp_statement
+        option: (word)
+        option: (ipv4_address))
+      (distance_statement
+        option: (number)
+        option: (number)
+        option: (number))
+      (router_template_block
+        kind: (word)
+        name: (word)
+        body: (router_body
+          (remote_as_statement
+            asn: (number))
+          (update_source_statement
+            interface: (interface_name))
+          (timers_statement
+            option: (number)
+            option: (number))))
+      (neighbor_statement
+        peer: (ipv4_address)
+        body: (router_body
+          (remote_as_statement
+            asn: (number))
+          (address_family_block
+            family: (word)
+            option: (word)
+            body: (router_body
+              (send_community_statement
+                option: (word))
+              (aggregate_address_statement
+                prefix: (ipv4_prefix)
+                option: (word))
+              (maximum_paths_statement
+                option: (number))))))
+      (router_vrf_block
+        name: (word)
+        body: (router_body
+          (rd_statement
+            value: (word))))))
+  (comment))
+
+==============================
+Routing: Cross-Dialect VRF Body, BGP/OSPF Statements, and Community Lists
+==============================
+ip vrf LEGACY
+ rd 65000:99
+ route-target both 65000:99
+!
+vrf context TENANT_A
+ vni 50001
+ rd auto
+ address-family ipv4 unicast
+  route-target both auto
+ exit-address-family
+!
+ip bgp-community new-format
+ip community-list standard CL_CORP permit 65000:100
+community-list expanded CL_ASA deny _65100:.*_
+route-map RM_CHAIN permit 10
+ match community CL_CORP
+ continue 20
+!
+router ospf 1
+ auto-cost reference-bandwidth 10000
+ area 1 nssa no-summary
+ distribute-list prefix PL_CORP in
+ default-information originate
+!
+router bgp 65101
+ bgp router-id 10.255.255.1
+ distance 20 200 220
+ template peer SPINE
+  remote-as 65100
+  update-source Loopback0
+  timers 3 9
+ neighbor 10.255.0.0
+  remote-as 65100
+  address-family ipv4 unicast
+   send-community both
+   aggregate-address 10.10.0.0/16 summary-only
+   maximum-paths 4
+ vrf TENANT_A
+  rd 65101:10
+!
+
+---
+
+(config_file
+  (vrf_block
+    kind: (word)
+    body: (vrf_body
+      (rd_statement
+        value: (word))
+      (route_target_statement
+        direction: (word)
+        target: (word))))
+  (comment)
+  (vrf_block
+    kind: (word)
+    argument: (word)
+    body: (vrf_body
+      (vni_statement
+        id: (number))
+      (rd_statement
+        value: (word))
+      (vrf_address_family_block
+        family: (word)
+        option: (word)
+        body: (vrf_body
+          (route_target_statement
+            direction: (word)
+            target: (word))))
+      (router_exit_statement)))
+  (comment)
+  (ip_bgp_community_statement
+    option: (word))
+  (community_list_statement
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (community_list_statement
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (word))
+  (route_map_block
+    name: (word)
+    action: (acl_action)
+    sequence: (number)
+    body: (route_map_body
+      (match_statement
+        community: (word))
+      (continue_statement
+        sequence: (number))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (auto_cost_statement
+        option: (word)
+        option: (number))
+      (area_statement
+        area: (number)
+        option: (word)
+        option: (word))
+      (distribute_list_statement
+        option: (word)
+        option: (word)
+        option: (word))
+      (default_information_statement
+        option: (word))))
+  (comment)
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (bgp_statement
+        option: (word)
+        option: (ipv4_address))
+      (distance_statement
+        option: (number)
+        option: (number)
+        option: (number))
+      (router_template_block
+        kind: (word)
+        name: (word)
+        body: (router_body
+          (remote_as_statement
+            asn: (number))
+          (update_source_statement
+            interface: (interface_name))
+          (timers_statement
+            option: (number)
+            option: (number))))
+      (neighbor_statement
+        peer: (ipv4_address)
+        body: (router_body
+          (remote_as_statement
+            asn: (number))
+          (address_family_block
+            family: (word)
+            option: (word)
+            body: (router_body
+              (send_community_statement
+                option: (word))
+              (aggregate_address_statement
+                prefix: (ipv4_prefix)
+                option: (word))
+              (maximum_paths_statement
+                option: (number))))))
+      (router_vrf_block
+        name: (word)
+        body: (router_body
+          (rd_statement
+            value: (word))))))
   (comment))

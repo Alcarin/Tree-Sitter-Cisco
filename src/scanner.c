@@ -141,19 +141,72 @@ static bool scan_banner(Scanner *s, TSLexer *lexer, const bool *valid_symbols) {
     }
 
     int32_t delim = lexer->lookahead;
+    bool is_caret_c = false;
     advance(lexer);
 
     if (delim == '^' && (lexer->lookahead == 'C' || lexer->lookahead == 'c')) {
       advance(lexer);
-      s->banner_is_caret_c = true;
-      s->banner_delimiter = '^';
-    } else {
-      s->banner_is_caret_c = false;
-      s->banner_delimiter = delim;
+      is_caret_c = true;
     }
 
-    s->in_banner = true;
+    /* Mark the end of the opening delimiter token before peeking ahead */
     lexer->mark_end(lexer);
+
+    /* Verify a matching closing delimiter followed by optional horizontal
+     * whitespace and newline/EOF exists within a bounded lookahead.
+     * If not (e.g. ASA single-line `banner exec ^C` or un-delimited banner),
+     * return false so the grammar falls back to single-line `free_text`. */
+    bool has_closing = false;
+    size_t scanned = 0;
+    const size_t MAX_PEEK = 65536;
+
+    while (!lexer->eof(lexer) && scanned < MAX_PEEK) {
+      if (is_caret_c) {
+        if (lexer->lookahead == '^') {
+          advance(lexer);
+          scanned++;
+          if (lexer->lookahead == 'C' || lexer->lookahead == 'c') {
+            advance(lexer);
+            scanned++;
+            while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+              advance(lexer);
+              scanned++;
+            }
+            if (lexer->eof(lexer) || lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+              has_closing = true;
+              break;
+            }
+          }
+        } else {
+          advance(lexer);
+          scanned++;
+        }
+      } else {
+        if (lexer->lookahead == delim) {
+          advance(lexer);
+          scanned++;
+          while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            advance(lexer);
+            scanned++;
+          }
+          if (lexer->eof(lexer) || lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+            has_closing = true;
+            break;
+          }
+        } else {
+          advance(lexer);
+          scanned++;
+        }
+      }
+    }
+
+    if (!has_closing) {
+      return false;
+    }
+
+    s->banner_is_caret_c = is_caret_c;
+    s->banner_delimiter = is_caret_c ? '^' : delim;
+    s->in_banner = true;
     lexer->result_symbol = BANNER_DELIMITER;
     return true;
   }

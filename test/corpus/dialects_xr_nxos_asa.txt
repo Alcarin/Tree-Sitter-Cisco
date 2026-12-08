@@ -37,72 +37,525 @@ access-list OUTSIDE_IN extended permit tcp any host 203.0.113.10 eq 443
   (interface_block
     name: (interface_name)
     body: (interface_body
-      (command_statement
-        name: (word)
-        argument: (word)
-        argument: (ipv4_address)
-        argument: (ipv4_address))))
+      (ipv4_address_statement
+        address: (ipv4_address)
+        mask: (ipv4_address))))
   (comment)
   (router_block
     protocol: (word)
     instance: (word)
     body: (router_body
-      (command_statement
-        name: (word)
-        argument: (number)
-        body: (block
-          (command_statement
-            name: (word)
-            argument: (interface_name)
-            body: (block
-              (command_statement
-                name: (word)
-                argument: (number))))
+      (area_statement
+        area: (number)
+        body: (router_body
+          (router_interface_block
+            interface: (interface_name)
+            body: (router_body
+              (cost_statement
+                cost: (number))))
           (comment)))
       (comment)))
   (comment)
   (comment)
-  (command_statement
-    name: (word)
-    argument: (word))
+  (feature_statement
+    name: (word))
   (vrf_block
     kind: (word)
     argument: (word)
-    body: (block
-      (command_statement
-        name: (word)
-        argument: (word)
-        argument: (ipv4_prefix)
-        argument: (ipv4_address))))
+    body: (vrf_body
+      (static_route_statement
+        family: (address_family)
+        destination: (ipv4_prefix)
+        next_hop: (ipv4_address))))
   (comment)
   (interface_block
     name: (interface_name)
     body: (interface_body
       (switchport_statement)
       (switchport_statement
-        option: (word)
-        option: (word))))
+        mode: (word))))
   (comment)
   (comment)
   (interface_block
     name: (interface_name)
     body: (interface_body
-      (command_statement
-        name: (word)
-        argument: (word))
-      (command_statement
-        name: (word)
-        argument: (number))
+      (nameif_statement
+        name: (word))
+      (security_level_statement
+        level: (number))
       (ip_address_statement
         address: (ipv4_address)
         mask: (ipv4_address))))
   (comment)
   (numbered_acl_statement
     name: (word)
-    argument: (word)
-    argument: (word)
-    argument: (word)
-    argument: (ipv4_address)
-    argument: (word)
-    argument: (number))
+    type: (acl_type)
+    action: (acl_action)
+    protocol: (acl_protocol)
+    source: (acl_endpoint
+      (acl_any))
+    destination: (acl_endpoint
+      host: (ipv4_address))
+    destination_port: (acl_port_spec
+      operator: (acl_port_operator)
+      port: (number)))
+  (comment))
+
+==============================
+Dialects: Multi-Dialect Edge Cases (Batfish Corpus Regressions)
+==============================
+version 9.2(3) Bios:version
+ipv6 access-list standard AL6_STD
+ deny any
+access-list AL_STD standard
+ permit any
+access-list ASA_ACL extended permit ip object SRC_OBJ object DST_OBJ
+ntp
+ server 192.0.2.1
+line console
+ exec-timeout 15
+line 0/0/0 0/0/12
+ no exec
+interface Ethernet1/1
+ bandwidth inherit 10000
+ no bandwidth inherit
+ shutdown force
+ no switchport access vlan
+!
+
+---
+
+(config_file
+  (version_statement
+    version: (word)
+    option: (word))
+  (access_list_block
+    family: (address_family)
+    type: (acl_type)
+    name: (word)
+    body: (access_list_body
+      (acl_entry
+        action: (acl_action)
+        source: (acl_any))))
+  (numbered_acl_statement
+    name: (word)
+    type: (acl_type)
+    body: (access_list_body
+      (acl_entry
+        action: (acl_action)
+        source: (acl_any))))
+  (numbered_acl_statement
+    name: (word)
+    type: (acl_type)
+    action: (acl_action)
+    protocol: (acl_protocol)
+    source: (acl_endpoint
+      object: (word))
+    destination: (acl_endpoint
+      object: (word)))
+  (ntp_statement
+    body: (ntp_body
+      (ntp_entry_statement
+        kind: (ntp_kind)
+        option: (ipv4_address))))
+  (line_block
+    type: (word)
+    body: (line_body
+      (line_exec_timeout_statement
+        minutes: (number))))
+  (line_block
+    type: (word)
+    start: (word)
+    body: (line_body
+      (line_exec_statement
+        modifier: (modifier))))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (bandwidth_statement
+        option: (word)
+        option: (number))
+      (bandwidth_statement
+        modifier: (modifier)
+        option: (word))
+      (shutdown_statement
+        option: (word))
+      (switchport_statement
+        modifier: (modifier))))
+  (comment))
+
+==============================
+Dialects: IOS-XR RPL, Prefix-Sets, IPv4 ACL, MPLS, and L2VPN
+==============================
+ipv4 access-list CUST_IN
+ 10 permit ipv4 host 10.0.0.10 any
+!
+prefix-set PRIVATE_NETS
+ 10.0.0.0/8 le 24
+end-set
+!
+route-policy SET_LP
+ if destination in PRIVATE_NETS then
+  set local-preference 200
+  pass
+ else
+  drop
+ endif
+end-policy
+!
+interface GigabitEthernet0/0/0/0
+ vrf CUSTOMER-A
+ ipv4 access-group CUST_IN ingress
+ bundle id 1 mode active
+ lacp mode active
+ rewrite ingress tag pop 1 symmetric
+ flow ipv4 monitor FMM1 ingress
+!
+mpls ldp
+ router-id 10.255.255.10
+!
+l2vpn
+ xconnect group CUST_L2
+!
+
+---
+
+(config_file
+  (access_list_block
+    family: (address_family)
+    name: (word)
+    body: (access_list_body
+      (acl_entry
+        sequence: (number)
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          host: (ipv4_address))
+        destination: (acl_endpoint
+          (acl_any)))))
+  (comment)
+  (rpl_set_block
+    kind: (rpl_set_kind)
+    option: (word)
+    body: (rpl_set_body
+      (rpl_set_entry
+        value: (ipv4_prefix)
+        option: (word)
+        option: (number))))
+  (comment)
+  (route_policy_block
+    name: (word)
+    body: (route_policy_body
+      (rpl_if_statement
+        kind: (rpl_condition_kind)
+        option: (word)
+        option: (word)
+        option: (word)
+        option: (word)
+        body: (route_policy_body
+          (set_statement
+            local_preference: (number))
+          (rpl_action_statement
+            action: (rpl_action))))
+      (rpl_else_statement
+        body: (route_policy_body
+          (rpl_action_statement
+            action: (rpl_action))))
+      (rpl_endif_statement)))
+  (comment)
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (vrf_forwarding_statement
+        vrf: (word))
+      (ip_access_group_statement
+        family: (address_family)
+        acl: (word)
+        direction: (word))
+      (bundle_statement
+        option: (word)
+        option: (number)
+        option: (word)
+        option: (word))
+      (lacp_statement
+        option: (word)
+        option: (word))
+      (rewrite_statement
+        option: (word)
+        option: (word)
+        option: (word)
+        option: (number)
+        option: (word))
+      (iface_flow_statement
+        option: (word)
+        option: (word)
+        option: (word)
+        option: (word))))
+  (comment)
+  (mpls_block
+    option: (word)
+    body: (router_body
+      (router_id_statement
+        id: (ipv4_address))))
+  (comment)
+  (l2vpn_block
+    body: (router_body
+      (xconnect_group_block
+        name: (word))))
+  (comment))
+
+==============================
+Dialects: NX-OS VXLAN/EVPN, ACL, System, Boot, and Interface Features
+==============================
+boot nxos bootflash:/nxos.bin
+system default switchport
+nv overlay evpn
+fabric forwarding anycast-gateway-mac 0000.2222.3333
+track 1 ip sla 1 reachability
+vlan 10
+ name SERVERS
+ vn-segment 10010
+ state active
+evpn
+ vni 10010 l2
+  rd auto
+  route-target import auto
+ip access-list VTY_ACL
+ 10 permit ip addrgroup OG_MGMT any
+interface Ethernet1/1
+ ip router ospf UNDERLAY area 0.0.0.0
+ udld enable
+interface nve1
+ source-interface loopback1
+ member vni 10010
+  ingress-replication protocol bgp
+!
+
+---
+
+(config_file
+  (boot_statement
+    option: (word)
+    option: (word))
+  (system_statement
+    option: (word)
+    option: (word))
+  (nv_statement
+    option: (word)
+    option: (word))
+  (fabric_statement
+    option: (word)
+    option: (word)
+    option: (mac_address))
+  (track_block
+    id: (number)
+    option: (word)
+    option: (word)
+    option: (number)
+    option: (word))
+  (vlan_block
+    id: (vlan_list
+      (number))
+    body: (vlan_body
+      (vlan_name_statement
+        name: (word))
+      (vn_segment_statement
+        vni: (number))
+      (vlan_state_statement
+        state: (word))))
+  (evpn_block
+    body: (vrf_body
+      (vni_statement
+        id: (number)
+        option: (word)
+        body: (vrf_body
+          (rd_statement
+            value: (word))
+          (route_target_statement
+            direction: (word)
+            target: (word))))))
+  (access_list_block
+    family: (address_family)
+    name: (word)
+    body: (access_list_body
+      (acl_entry
+        sequence: (number)
+        action: (acl_action)
+        protocol: (acl_protocol)
+        source: (acl_endpoint
+          group: (word))
+        destination: (acl_endpoint
+          (acl_any)))))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (ip_router_statement
+        protocol: (word)
+        option: (word)
+        option: (word)
+        option: (ipv4_address))
+      (udld_statement
+        option: (word))))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (source_interface_statement
+        interface: (interface_name))
+      (member_vni_statement
+        vni: (number)
+        body: (ha_overlay_body
+          (ingress_replication_statement
+            option: (word)
+            option: (word))))))
+  (comment))
+
+==============================
+Dialects: ASA Version, Failover, Twice NAT, Object Body, Route, and ACL Line
+==============================
+ASA Version 9.18(2)
+same-security-traffic permit inter-interface
+failover lan unit primary
+interface GigabitEthernet0/2.50
+ vlan 50
+ nameif dmz
+ ospf cost 10
+interface Redundant1
+ member-interface GigabitEthernet0/4
+object network INTERNAL_NET
+ subnet 10.10.0.0 255.255.255.0
+ nat (inside,outside) dynamic interface
+object-group network ALL_NETS
+ group-object TRUSTED_MGMT
+ network-object host 10.10.0.50
+access-list INSIDE_OUT line 1 extended permit ip any any
+nat (inside,outside) source static INTERNAL_NET INTERNAL_NET
+route outside 0.0.0.0 0.0.0.0 198.51.100.1 1
+crypto ikev2 policy 10
+ prf sha256
+!
+
+---
+
+(config_file
+  (version_statement
+    version: (word))
+  (same_security_traffic_statement
+    option: (word)
+    option: (word))
+  (failover_statement
+    option: (word)
+    option: (word)
+    option: (word))
+  (interface_block
+    name: (interface_name)
+    body: (interface_body
+      (iface_vlan_statement
+        vlan: (number))
+      (nameif_statement
+        name: (word))
+      (asa_ospf_statement
+        option: (word)
+        option: (number))))
+  (interface_block
+    name: (word)
+    body: (interface_body
+      (member_interface_statement
+        interface: (interface_name))))
+  (object_block
+    type: (word)
+    name: (word)
+    body: (object_body
+      (object_subnet_statement
+        address: (ipv4_address)
+        mask: (ipv4_address))
+      (nat_statement
+        interfaces: (word)
+        type: (nat_type)
+        mapped: (word))))
+  (object_group_block
+    type: (word)
+    name: (word)
+    body: (object_body
+      (group_object_statement
+        group: (word))
+      (network_object_statement
+        host: (ipv4_address))))
+  (numbered_acl_statement
+    name: (word)
+    line: (number)
+    type: (acl_type)
+    action: (acl_action)
+    protocol: (acl_protocol)
+    source: (acl_endpoint
+      (acl_any))
+    destination: (acl_endpoint
+      (acl_any)))
+  (nat_statement
+    interfaces: (word)
+    type: (nat_type)
+    real: (word)
+    mapped: (word))
+  (asa_route_statement
+    interface: (word)
+    destination: (ipv4_address)
+    option: (ipv4_address)
+    option: (ipv4_address)
+    option: (number))
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    policy: (number)
+    body: (crypto_body
+      (crypto_prf_statement
+        algorithm: (word))))
+  (comment))
+
+==============================
+Dialects: IOS-XR Hash Comments, Prefix-First Static Routes, and RPL Delete/Prepend
+==============================
+# Top-level IOS-XR comment
+router static
+ address-family ipv4 unicast
+  0.0.0.0/0 10.254.0.2
+  10.0.0.0/24 GigabitEthernet0/0/0/0
+!
+route-policy CLEANUP
+ # Inline RPL comment
+ delete community all
+ prepend as-path 65432
+ pass
+end-policy
+!
+
+---
+
+(config_file
+  (comment)
+  (router_block
+    protocol: (word)
+    body: (router_body
+      (address_family_block
+        family: (word)
+        option: (word)
+        body: (router_body
+          (xr_static_route_statement
+            destination: (ipv4_prefix)
+            next_hop: (ipv4_address))
+          (xr_static_route_statement
+            destination: (ipv4_prefix)
+            interface: (interface_name))))))
+  (comment)
+  (route_policy_block
+    name: (word)
+    body: (route_policy_body
+      (comment)
+      (rpl_action_statement
+        action: (rpl_action)
+        option: (word)
+        option: (word))
+      (rpl_action_statement
+        action: (rpl_action)
+        option: (word)
+        option: (number))
+      (rpl_action_statement
+        action: (rpl_action))))
   (comment))

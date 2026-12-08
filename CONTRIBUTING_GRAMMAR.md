@@ -29,14 +29,31 @@ Every pull request must uphold these four invariants:
 
 ---
 
-## 3. How to Add a New Semantic Rule (Step by Step)
+## 3. Expanding Semantic Coverage: Audit & Prioritization
+
+Before adding or deepening grammar rules, run the coverage audit on a real configuration (default: `test/fixtures/ios_full_router.cfg`):
+
+```bash
+npm run audit:coverage
+# or against any custom config file:
+npm run audit:coverage -- path/to/device.cfg
+```
+
+Use the audit output to prioritize high-value work along two axes:
+
+1. **Promote fallback commands (`command_statement` → dedicated node)**: Target recurring, high-value command families (e.g. AAA, logging, NTP, SNMP, crypto, NAT, interface security/routing) rather than one-off hardware/platform knobs.
+2. **Deepen existing semantic nodes**: Replace generic `option*` / `argument*` tails on high-value nodes with typed `field(...)` sub-clauses while preserving an optional trailing `$._options` / `$._arguments` fallback so vendor/version variants never break parsing.
+
+---
+
+## 4. How to Add or Deepen a Semantic Rule (Step by Step)
 
 ### Step 1: Register keywords with `kw()`
 
 Always register new keywords in the relevant module under `rules/` using `kw()` from `rules/primitives.js`:
 
 ```js
-const { kw, wordExcluding } = require('./primitives');
+const { kw, wordExcluding, argExcluding } = require('./primitives');
 
 kw('my-keyword', 'my-abbr'); // creates hidden rule $._kw_my_keyword aliased to 'my-keyword'
 ```
@@ -45,9 +62,12 @@ Why `kw()`?
 - It defines a hidden `_kw_*` rule aliased to its canonical string literal (`'my-keyword'`), keeping ASTs clean (no noisy `(kw_...)` nodes) while allowing `"my-keyword" @keyword` in `queries/highlights.scm`.
 - It registers the keyword in `rules/primitives.js` so `wordExcluding()` automatically allows that keyword to still appear as a normal `word` argument inside any unmapped `command_statement`.
 
-### Step 2: Keep `command_statement` Conflict-Free with `wordExcluding()`
+### Step 2: Keep `command_statement` Conflict-Free with `wordExcluding()` & `argExcluding()`
 
-Whenever you add a new specialized statement to a scope (top-level or inside a specific `*_body`), add its canonical head keyword to that scope's exclusion list (`TOP_LEVEL_OWN_HEADS`, `INTERFACE_OWN_HEADS`, `ROUTER_OWN_HEADS`, etc.).
+Whenever you add a new specialized statement to a scope (top-level or inside a specific `*_body`):
+- Add its canonical head keyword to that scope's exclusion list (`TOP_LEVEL_OWN_HEADS`, `INTERFACE_OWN_HEADS`, `ROUTER_OWN_HEADS`, `_head_line`, etc.).
+- For **multi-word prefixes** whose first token is shared with fallback commands (e.g. `ip ...`, `ipv6 ...`, `tacacs ...`), add the second token to the corresponding `argExcluding()` rule (such as `_arg_top_ip` or `_arg_iface_ip`) and handle the fallback branch explicitly in `command_statement` / `_*_command`.
+- When **deepening an existing node** with sub-keyword branches (e.g. `logging host ...` vs `logging buffered ...` vs generic `logging ...`), use `wordExcluding()` / `argExcluding()` for the generic branch so the LR(1) parser dispatches deterministically with `conflicts: $ => []`.
 
 > **Important Tree-sitter `alias()` rule:**
 > Always alias a **rule reference** (`alias($._my_command, $.command_statement)`), **never** an inline `seq(...)` (`alias(seq(...), $.command_statement)`). Aliasing a `seq` renames each child element individually instead of wrapping the statement in a single node.
@@ -72,7 +92,7 @@ Reuse the shared `$._arguments` and `$._options` rules from `grammar.js` instead
 
 ---
 
-## 4. External Scanner Guidelines (`src/scanner.c`)
+## 5. External Scanner Guidelines (`src/scanner.c`)
 
 `src/scanner.c` must remain pure, portable C99 with zero global mutable state (`static` flags, `getenv`, etc.):
 
@@ -84,14 +104,15 @@ Reuse the shared `$._arguments` and `$._options` rules from `grammar.js` instead
 
 ---
 
-## 5. Verification Checklist
+## 6. Verification Checklist
 
 Run all checks before committing:
 
 ```bash
-npm run generate   # Must succeed in a few seconds with 0 GLR conflicts
-npm test           # 100% pass across all corpus files
-npm run smoke      # Exit code 0 on test/fixtures/ios_full_router.cfg
+npm run generate       # Must succeed in a few seconds with 0 GLR conflicts
+npm test               # 100% pass across all corpus files
+npm run smoke          # Exit code 0 on test/fixtures/ios_full_router.cfg
+npm run audit:coverage # Check semantic vs fallback coverage
 npx tree-sitter query queries/highlights.scm test/fixtures/ios_full_router.cfg > /dev/null
 ```
 

@@ -35,3 +35,25 @@ banner exec ^C^C
     type: (word)
     (banner_delimiter)
     (banner_delimiter)))
+
+==============================
+Banner: ASA and Un-delimited Single-Line Banners
+==============================
+banner exec ^C
+banner exec Above not actually a delimiter. This text is added.
+banner motd this is my motd banner
+!
+
+---
+
+(config_file
+  (banner_block
+    type: (word)
+    body: (free_text))
+  (banner_block
+    type: (word)
+    body: (free_text))
+  (banner_block
+    type: (word)
+    body: (free_text))
+  (comment))

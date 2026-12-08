@@ -26,19 +26,18 @@ line vty 0 4
     name: (word))
   (username_statement
     name: (word)
-    option: (word)
-    option: (number)
-    option: (word)
-    option: (number)
-    option: (word))
+    privilege: (number)
+    auth_type: (auth_type)
+    encryption: (number)
+    value: (word))
   (vrf_block
+    kind: (vrf_kind)
     name: (word)
-    body: (block
+    body: (vrf_body
       (description_statement
         text: (free_text))
-      (command_statement
-        name: (word)
-        argument: (word))))
+      (rd_statement
+        value: (word))))
   (comment)
   (line_block
     type: (word)
@@ -47,15 +46,13 @@ line vty 0 4
       (line_exec_timeout_statement
         minutes: (number)
         seconds: (number))
-      (command_statement
-        name: (word)
-        argument: (word))))
+      (logging_statement
+        option: (word))))
   (line_block
     start: (number)
     body: (line_body
-      (command_statement
-        modifier: (modifier)
-        name: (word))))
+      (line_exec_statement
+        modifier: (modifier))))
   (line_block
     type: (word)
     start: (number)
@@ -65,4 +62,330 @@ line vty 0 4
         direction: (word)
         protocol: (word)
         protocol: (word))))
+  (comment))
+
+==============================
+System: Enable, Logging, NTP, SNMP, and Line Security
+==============================
+enable secret 5 $1$abc$xyz
+enable secret 5
+logging buffered 16384
+logging source-interface Loopback0
+logging host 10.20.0.20 transport tcp port 1000
+logging 10.20.0.21
+ntp source Loopback0
+ntp server vrf MGMT 10.0.0.1 prefer
+ntp server 3.uk.pool.ntp.org minpoll 10
+ntp update-calendar
+snmp-server community READONLY RO SNMP-RO
+snmp-server host 10.20.0.50 version 2c READONLY
+snmp-server trap-source Loopback0
+snmp-server location Main DC Rack 4
+snmp-server contact NetOps Team
+line vty 0 4
+ access-class 1 in
+ ipv6 access-class VTY in
+ login authentication vty
+ logging synchronous
+!
+
+---
+
+(config_file
+  (enable_statement
+    kind: (auth_type)
+    encryption: (number)
+    value: (word))
+  (enable_statement
+    kind: (auth_type)
+    encryption: (number))
+  (logging_statement
+    option: (number))
+  (logging_statement
+    interface: (interface_name))
+  (logging_statement
+    host: (ipv4_address)
+    option: (word)
+    option: (word)
+    option: (word)
+    option: (number))
+  (logging_statement
+    host: (ipv4_address))
+  (ntp_statement
+    interface: (interface_name))
+  (ntp_statement
+    kind: (ntp_kind)
+    vrf: (word)
+    target: (ipv4_address)
+    option: (word))
+  (ntp_statement
+    kind: (ntp_kind)
+    target: (word)
+    option: (word)
+    option: (number))
+  (ntp_statement
+    option: (word))
+  (snmp_server_statement
+    community: (word)
+    access: (snmp_access)
+    acl: (word))
+  (snmp_server_statement
+    host: (ipv4_address)
+    option: (word)
+    option: (word)
+    option: (word))
+  (snmp_server_statement
+    interface: (interface_name))
+  (snmp_server_statement
+    text: (free_text))
+  (snmp_server_statement
+    text: (free_text))
+  (line_block
+    type: (word)
+    start: (number)
+    end: (number)
+    body: (line_body
+      (line_access_class_statement
+        acl: (number)
+        direction: (word))
+      (line_access_class_statement
+        family: (address_family)
+        acl: (word)
+        direction: (word))
+      (line_login_statement
+        option: (word)
+        option: (word))
+      (logging_statement
+        option: (word))))
+  (comment))
+
+==============================
+System: Services, Clock, Errdisable, SSH, DHCP Pool, and DNS
+==============================
+clock timezone GMT 0 0
+errdisable recovery cause udld
+ip ssh version 2
+ip ssh source-interface Loopback0
+ip name-server 192.0.2.53
+ip domain name example.com
+ip dhcp pool LAN_POOL
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+!
+
+---
+
+(config_file
+  (clock_statement
+    kind: (word)
+    option: (word)
+    option: (number)
+    option: (number))
+  (errdisable_statement
+    action: (word)
+    option: (word)
+    option: (word))
+  (ip_ssh_statement
+    version: (number))
+  (ip_ssh_statement
+    interface: (interface_name))
+  (ip_name_server_statement
+    server: (ipv4_address))
+  (ip_domain_statement
+    kind: (word)
+    option: (word))
+  (ip_dhcp_pool_block
+    family: (address_family)
+    name: (word)
+    body: (dhcp_pool_body
+      (dhcp_network_statement
+        network: (ipv4_address)
+        option: (ipv4_address))
+      (dhcp_default_router_statement
+        address: (ipv4_address))))
+  (comment))
+
+==============================
+System: Security Audit (HTTP/HTTPS, SNMPv3, VTY Password & Session Timeout)
+==============================
+no ip http server
+ip http secure-server
+ip http access-class 10
+ip http authentication aaa
+ip http tls-version 1.2
+snmp-server group SEC_GRP v3 priv
+snmp-server user monuser SEC_GRP v3 auth sha HASH priv aes 128 KEY
+snmp-server enable traps snmp
+line vty 0 4
+ password 7 ENCPASS
+ session-timeout 10
+!
+
+---
+
+(config_file
+  (ip_http_statement
+    modifier: (modifier)
+    feature: (http_feature))
+  (ip_http_statement
+    feature: (http_feature))
+  (ip_http_statement
+    acl: (number))
+  (ip_http_statement
+    method: (word))
+  (ip_http_statement
+    version: (word))
+  (snmp_server_statement
+    group: (word)
+    version: (word)
+    security_level: (word))
+  (snmp_server_statement
+    user: (word)
+    group: (word)
+    version: (word)
+    auth_protocol: (word)
+    auth_key: (word)
+    option: (word)
+    option: (word)
+    option: (number)
+    option: (word))
+  (snmp_server_statement
+    option: (word)
+    option: (word))
+  (line_block
+    type: (word)
+    start: (number)
+    end: (number)
+    body: (line_body
+      (line_password_statement
+        encryption: (number)
+        value: (word))
+      (line_session_timeout_statement
+        minutes: (number))))
+  (comment))
+
+==============================
+System: High-Value Audit & Inventory (Switchname, PSK, MAC ACL, IS-IS, Telemetry, CIS)
+==============================
+switchname DC1-SPINE-01
+no ip domain-lookup
+ip domain-list example.com
+no ip bootp server
+no ip gratuitous-arps
+role name custom-ops
+ rule 1 permit read-write
+telemetry
+ destination-group 1
+mac access-list L2_FILTER
+ 10 permit any any
+crypto keyring KR_BRANCH vrf CORP
+ pre-shared-key address 203.0.113.10 key 6 REDACTED
+crypto ikev2 keyring IKEV2_KR
+ peer BRANCH-01
+  pre-shared-key local REDACTED
+router isis CORE
+ net 49.0001.0102.5525.5001.00
+ is-type level-2-only
+ metric-style wide
+ authentication mode md5
+ summary-address 10.10.0.0 255.255.0.0
+router bgp 65100
+ neighbor 10.255.0.1
+  next-hop-self
+  route-map EXPORT out
+line vty
+ session-limit 10
+ absolute-timeout 20
+!
+
+---
+
+(config_file
+  (hostname_statement
+    name: (word))
+  (ip_domain_statement
+    modifier: (modifier))
+  (ip_domain_statement
+    name: (word))
+  (ip_bootp_statement
+    modifier: (modifier)
+    option: (word))
+  (ip_gratuitous_arps_statement
+    modifier: (modifier))
+  (role_block
+    name: (word)
+    body: (mgmt_body
+      (role_rule_statement
+        id: (number)
+        action: (acl_action)
+        option: (word))))
+  (telemetry_block
+    body: (mgmt_body
+      (telemetry_group_block
+        id: (number))))
+  (access_list_block
+    family: (address_family)
+    name: (word)
+    body: (access_list_body
+      (acl_entry
+        sequence: (number)
+        action: (acl_action)
+        source: (acl_any)
+        option: (word))))
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (word)
+    option: (word)
+    body: (crypto_body
+      (crypto_psk_statement
+        address: (ipv4_address)
+        option: (word)
+        option: (number)
+        option: (word))))
+  (crypto_block
+    subsystem: (crypto_subsystem)
+    option: (word)
+    option: (word)
+    body: (crypto_body
+      (crypto_peer_block
+        name: (word)
+        body: (crypto_body
+          (crypto_psk_statement
+            side: (crypto_side)
+            value: (word))))))
+  (router_block
+    protocol: (word)
+    instance: (word)
+    body: (router_body
+      (isis_net_statement
+        net: (word))
+      (isis_type_statement
+        level: (word))
+      (metric_style_statement
+        option: (word))
+      (router_auth_statement
+        option: (word)
+        option: (word))
+      (summary_address_statement
+        option: (ipv4_address)
+        option: (ipv4_address))))
+  (router_block
+    protocol: (word)
+    instance: (number)
+    body: (router_body
+      (neighbor_statement
+        peer: (ipv4_address)
+        body: (router_body
+          (next_hop_self_statement)
+          (router_route_map_statement
+            name: (word)
+            option: (word))))))
+  (line_block
+    type: (word)
+    body: (line_body
+      (line_session_limit_statement
+        limit: (number))
+      (line_absolute_timeout_statement
+        minutes: (number))))
   (comment))
